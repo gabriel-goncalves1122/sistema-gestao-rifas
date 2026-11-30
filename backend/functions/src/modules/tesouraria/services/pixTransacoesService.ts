@@ -28,28 +28,38 @@ import {
   MapaVendedores,
 } from "../helpers/vendedorLookupHelper";
 
-interface CacheDadosTransacoes {
-  dados: {
-    transacoes: PixTransacao[];
-    resumoComprovantes: ResumoComprovantesTesouraria;
-  };
-  expiraEm: number;
-}
+const CACHE_VENDEDORES_TTL_MS = 5 * 60 * 1000; // 5 minutos para mapa de vendedores
+const CAMPOS_PROJECAO_USUARIO_VENDEDOR = [
+  "nome",
+  "cpf",
+  "modalidade_adesao",
+  "cargo",
+  "role",
+  "modalidade",
+] as const;
 
-const CACHE_TRANSACOES_TTL_MS = 15_000; // 15 segundos de cache em memória para chamadas paralelas
-let cacheDadosTransacoesMemoria: CacheDadosTransacoes | null = null;
+let promessaCarregamentoDados: Promise<{
+  transacoes: PixTransacao[];
+  resumoComprovantes: ResumoComprovantesTesouraria;
+}> | null = null;
+let cacheMapaVendedores: {
+  mapa: MapaVendedores;
+  expiraEm: number;
+} | null = null;
 
 export class PixTransacoesService {
   /**
    * Limpa o cache em memória (utilizado em testes unitários e após mutações).
    */
   static limparCacheMemoria(): void {
-    cacheDadosTransacoesMemoria = null;
+    promessaCarregamentoDados = null;
+    cacheMapaVendedores = null;
   }
 
   /**
    * Carrega e separa em passagem única os bilhetes de transações Pix automatizadas
-   * e os bilhetes de compras manuais por comprovante, enriquecendo vendedores quando necessário.
+   * e os bilhetes de compras manuais por comprovante, usando single-flight para
+   * evitar queries concorrentes duplicadas no Firestore sem reter dados obsoletos.
    *
    * @returns {Promise<{ transacoes: PixTransacao[]; resumoComprovantes: ResumoComprovantesTesouraria }>}
    *          Transações Pix ordenadas e resumo consolidado das vendas por comprovante.
@@ -58,14 +68,22 @@ export class PixTransacoesService {
     transacoes: PixTransacao[];
     resumoComprovantes: ResumoComprovantesTesouraria;
   }> {
-    const agora = Date.now();
-    if (
-      cacheDadosTransacoesMemoria &&
-      cacheDadosTransacoesMemoria.expiraEm > agora
-    ) {
-      return cacheDadosTransacoesMemoria.dados;
+    if (promessaCarregamentoDados) {
+      return promessaCarregamentoDados;
     }
 
+    promessaCarregamentoDados = this.executarCargaTransacoes().finally(() => {
+      promessaCarregamentoDados = null;
+    });
+
+    return promessaCarregamentoDados;
+  }
+
+  private static async executarCargaTransacoes(): Promise<{
+    transacoes: PixTransacao[];
+    resumoComprovantes: ResumoComprovantesTesouraria;
+  }> {
+    const agora = Date.now();
     const db = admin.firestore();
     const bilhetesQuery = aplicarSelectSeguro(
       db
@@ -108,10 +126,22 @@ export class PixTransacoesService {
 
     let mapaVendedores: MapaVendedores | null = null;
     if (precisaEnriquecerVendedor) {
-      const usuariosSnap = await db.collection("usuarios").get();
-      const usuariosDocs = extrairDocsSnapshot<Partial<Usuario>>(usuariosSnap);
-      if (usuariosDocs.length > 0) {
-        mapaVendedores = criarMapaVendedores(usuariosDocs);
+      if (cacheMapaVendedores && cacheMapaVendedores.expiraEm > agora) {
+        mapaVendedores = cacheMapaVendedores.mapa;
+      } else {
+        const usuariosQuery = aplicarSelectSeguro(
+          db.collection("usuarios"),
+          CAMPOS_PROJECAO_USUARIO_VENDEDOR,
+        );
+        const usuariosSnap = await usuariosQuery.get();
+        const usuariosDocs = extrairDocsSnapshot<Partial<Usuario>>(usuariosSnap);
+        if (usuariosDocs.length > 0) {
+          mapaVendedores = criarMapaVendedores(usuariosDocs);
+          cacheMapaVendedores = {
+            mapa: mapaVendedores,
+            expiraEm: Date.now() + CACHE_VENDEDORES_TTL_MS,
+          };
+        }
       }
     }
 
@@ -124,14 +154,7 @@ export class PixTransacoesService {
       );
 
     const resumoComprovantes = calcularResumoComprovantes(bilhetesManuais);
-    const resultado = { transacoes, resumoComprovantes };
-
-    cacheDadosTransacoesMemoria = {
-      dados: resultado,
-      expiraEm: Date.now() + CACHE_TRANSACOES_TTL_MS,
-    };
-
-    return resultado;
+    return { transacoes, resumoComprovantes };
   }
 
   /**
@@ -153,6 +176,23 @@ export class PixTransacoesService {
   static async obterResumo(): Promise<PixTransacoesResumo> {
     const { transacoes, resumoComprovantes } = await this.carregarDadosTransacoes();
     return calcularResumoPixTransacoes(transacoes, resumoComprovantes);
+  }
+
+  /**
+   * Retorna transações e resumo unificados a partir de uma única carga de dados,
+   * eliminando o waterfall HTTP entre listagem e totalizadores.
+   *
+   * @returns {Promise<{ transacoes: PixTransacao[]; resumo: PixTransacoesResumo }>}
+   */
+  static async buscarTransacoesEResumo(): Promise<{
+    transacoes: PixTransacao[];
+    resumo: PixTransacoesResumo;
+  }> {
+    const { transacoes, resumoComprovantes } = await this.carregarDadosTransacoes();
+    return {
+      transacoes,
+      resumo: calcularResumoPixTransacoes(transacoes, resumoComprovantes),
+    };
   }
 
 

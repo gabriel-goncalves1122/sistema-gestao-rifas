@@ -4,6 +4,7 @@
 
 import { CheckoutPixResposta, CriarCheckoutPixPayload } from "../types/checkoutPixTypes";
 import { CheckoutStrategyFactory } from "../checkout/checkoutStrategyFactory";
+import { notificarAtualizacaoTempoRealTesouraria } from "../helpers/sinalizadorTempoRealHelper";
 
 export class CriarCheckoutPixService {
   /**
@@ -23,6 +24,8 @@ export class CriarCheckoutPixService {
     payload: CriarCheckoutPixPayload,
   ): Promise<CheckoutPixResposta> {
     const strategy = CheckoutStrategyFactory.obterParaCriacao();
-    return await strategy.criarCheckout(uid, emailLogado, payload);
+    const resposta = await strategy.criarCheckout(uid, emailLogado, payload);
+    await notificarAtualizacaoTempoRealTesouraria("criar_checkout_pix");
+    return resposta;
   }
 }

@@ -17,6 +17,18 @@ import {
 } from "../helpers/vendedorLookupHelper";
 import { DadosAtualizacaoCompradorCompra } from "../types/tesourariaTypes";
 
+const CAMPOS_PROJECAO_USUARIO_RELATORIO = [
+  "nome",
+  "cpf",
+  "email",
+  "curso",
+  "cargo",
+  "modalidade",
+  "modalidade_adesao",
+  "role",
+  "meta",
+] as const;
+
 /**
  * Repositório Firestore dedicado às consultas de relatório/histórico da Tesouraria
  * e à atualização transacional de dados cadastrais do comprador e seus bilhetes.
@@ -31,9 +43,13 @@ export class TesourariaRelatorioRepository {
       db.collection("bilhetes").where("status", "in", ["pago", "pendente", "reservado"]),
       CAMPOS_PROJECAO_BILHETE_TESOURARIA,
     );
+    const usuariosQuery = aplicarSelectSeguro(
+      db.collection("usuarios"),
+      CAMPOS_PROJECAO_USUARIO_RELATORIO,
+    );
 
     const [usuariosSnap, bilhetesSnap] = await Promise.all([
-      db.collection("usuarios").get(),
+      usuariosQuery.get(),
       bilhetesQuery.get(),
     ]);
 
@@ -69,7 +85,11 @@ export class TesourariaRelatorioRepository {
 
     let mapaVendedores: MapaVendedores | null = null;
     if (precisaEnriquecerVendedor) {
-      const usuariosSnap = await db.collection("usuarios").get();
+      const usuariosQuery = aplicarSelectSeguro(
+        db.collection("usuarios"),
+        CAMPOS_PROJECAO_USUARIO_RELATORIO,
+      );
+      const usuariosSnap = await usuariosQuery.get();
       const usuariosDocs = extrairDocsSnapshot<Partial<Usuario>>(usuariosSnap);
       if (usuariosDocs.length > 0) {
         mapaVendedores = criarMapaVendedores(usuariosDocs);

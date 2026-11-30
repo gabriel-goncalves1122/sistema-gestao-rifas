@@ -5,6 +5,7 @@
 import { CheckoutStrategyFactory } from "../checkout/checkoutStrategyFactory";
 import { CheckoutPixRepository } from "../checkout/repositories/checkoutPixRepository";
 import { CancelarCheckoutInput } from "../checkout/strategies/baseCheckoutStrategy";
+import { notificarAtualizacaoTempoRealTesouraria } from "../helpers/sinalizadorTempoRealHelper";
 
 export class CancelarCheckoutPixService {
   /**
@@ -30,5 +31,6 @@ export class CancelarCheckoutPixService {
 
     const strategy = CheckoutStrategyFactory.obterPorPagamento(pagamento, repository);
     await strategy.cancelarCheckout(params, pagamento);
+    await notificarAtualizacaoTempoRealTesouraria("cancelar_checkout_pix");
   }
 }

@@ -7,6 +7,7 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import { CheckoutStrategyFactory } from "./checkout/checkoutStrategyFactory";
 import { CheckoutPixRepository } from "./checkout/repositories/checkoutPixRepository";
 import { PagamentoPix } from "../types/models";
+import { notificarAtualizacaoTempoRealTesouraria } from "./helpers/sinalizadorTempoRealHelper";
 
 /**
  * Função agendada a cada 5 minutos para expirar e liberar cobranças Pix vencidas,
@@ -57,6 +58,7 @@ export const limparPixExpirados = onSchedule(
       });
 
       await Promise.all(promessasLimpeza);
+      await notificarAtualizacaoTempoRealTesouraria("cron_expirar_pix");
 
       console.log("[CRON] Limpeza de pagamentos expirados finalizada.");
     } catch (err) {

@@ -49,6 +49,7 @@ import { TesourariaRelatorioService } from "../../../src/modules/tesouraria/serv
 describe("Service: TesourariaRelatorioService", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    TesourariaRelatorioService.limparCacheRelatorio();
     mockCompradorDoc.mockReturnValue(compradorRefMock);
     mockRunTransaction.mockImplementation(async (callback: any) =>
       callback({

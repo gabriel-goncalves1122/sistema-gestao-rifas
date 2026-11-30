@@ -6,8 +6,16 @@ import { Response } from "express";
 import { AuthRequest } from "../../../shared/middlewares/authMiddleware";
 import { TesourariaService } from "../tesourariaService";
 
-export async function listarPixTransacoes(_req: AuthRequest, res: Response) {
+export async function listarPixTransacoes(req: AuthRequest, res: Response) {
   try {
+    const incluirResumo =
+      req?.query?.incluirResumo === "1" || req?.query?.incluirResumo === "true";
+
+    if (incluirResumo) {
+      const dados = await TesourariaService.buscarPixTransacoesComResumo();
+      return res.status(200).json(dados);
+    }
+
     const transacoes = await TesourariaService.buscarPixTransacoes();
 
     return res.status(200).json({ transacoes });

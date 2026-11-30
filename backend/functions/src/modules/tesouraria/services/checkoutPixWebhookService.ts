@@ -8,6 +8,7 @@ import {
   ResultadoWebhookMercadoPago,
 } from "../checkout/strategies/mercadoPagoCheckoutStrategy";
 import { ResultadoAplicacaoEventoPix } from "../checkout/repositories/checkoutPixRepository";
+import { notificarAtualizacaoTempoRealTesouraria } from "../helpers/sinalizadorTempoRealHelper";
 
 export class CheckoutPixWebhookService {
   /**
@@ -21,7 +22,15 @@ export class CheckoutPixWebhookService {
     params: ProcessarWebhookMercadoPagoInput,
   ): Promise<ResultadoWebhookMercadoPago> {
     const strategy = new MercadoPagoCheckoutStrategy();
-    return await strategy.processarWebhook(params);
+    const resultado = await strategy.processarWebhook(params);
+    if (
+      resultado.sucesso &&
+      !("ignorado" in resultado && resultado.ignorado) &&
+      !("idempotente" in resultado && resultado.idempotente)
+    ) {
+      await notificarAtualizacaoTempoRealTesouraria("webhook_pix");
+    }
+    return resultado;
   }
 
   /**
@@ -34,6 +43,10 @@ export class CheckoutPixWebhookService {
     payload: any,
   ): Promise<ResultadoAplicacaoEventoPix> {
     const strategy = new MercadoPagoCheckoutStrategy();
-    return await strategy.processarPayloadConfiavel(payload);
+    const resultado = await strategy.processarPayloadConfiavel(payload);
+    if (resultado.sucesso && !resultado.idempotente) {
+      await notificarAtualizacaoTempoRealTesouraria("webhook_payload_pix");
+    }
+    return resultado;
   }
 }

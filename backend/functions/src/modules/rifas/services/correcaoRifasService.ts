@@ -4,6 +4,7 @@
 import { DadosCorrecaoRifas } from "../types/rifasTypes";
 import { obterContextoAderidoPorEmail } from "../helpers/usuarioRifasHelper";
 import { CorrecaoRifasRepository } from "../repositories/correcaoRifasRepository";
+import { notificarAtualizacaoTempoRealTesouraria } from "../../tesouraria/helpers/sinalizadorTempoRealHelper";
 
 /**
  * Valida a presença obrigatória de rifas, dados cadastrais e URL do novo comprovante para correção.
@@ -56,6 +57,7 @@ export class CorrecaoRifasService {
         agora,
       });
 
+      await notificarAtualizacaoTempoRealTesouraria("corrigir_rifas_recusadas");
       return true;
     } catch (error) {
       console.error("[CorrecaoRifasService] Erro ao corrigir rifas:", error);
@@ -89,6 +91,7 @@ export class CorrecaoRifasService {
         numerosRifas,
       });
 
+      await notificarAtualizacaoTempoRealTesouraria("desistir_rifas_recusadas");
       return true;
     } catch (error: any) {
       if (error?.message === "USER_NOT_FOUND" || error?.message === "INVALID_DATA") {

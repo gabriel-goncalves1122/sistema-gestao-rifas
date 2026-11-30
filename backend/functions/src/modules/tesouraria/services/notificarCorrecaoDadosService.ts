@@ -2,6 +2,7 @@ import * as admin from "firebase-admin";
 
 import { Bilhete } from "../../types/models";
 import { NotificacoesService } from "../../notificacoes/notificacoesService";
+import { notificarAtualizacaoTempoRealTesouraria } from "../helpers/sinalizadorTempoRealHelper";
 export class NotificarCorrecaoDadosService {
   static async notificar(compradorId: string, mensagem: string): Promise<void> {
     const db = admin.firestore();
@@ -57,5 +58,7 @@ export class NotificarCorrecaoDadosService {
         rifas,
       );
     });
+
+    await notificarAtualizacaoTempoRealTesouraria("notificar_correcao_dados");
   }
 }

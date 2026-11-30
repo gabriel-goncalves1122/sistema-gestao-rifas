@@ -7,6 +7,7 @@ import { enviarEmailRecibo } from "../../rifas/emailService";
 import { parsearExtratoBancario } from "../utils/extratoBancarioParser";
 import { executarMatchingExtratoPendencias } from "../helpers/conciliacaoExtratoMatcherHelper";
 import { ConciliacaoExtratoRepository } from "../repositories/conciliacaoExtratoRepository";
+import { notificarAtualizacaoTempoRealTesouraria } from "../helpers/sinalizadorTempoRealHelper";
 import {
   ItemAprovacaoLoteInput,
   ResultadoAnaliseExtratoDTO,
@@ -92,6 +93,10 @@ export class ConciliacaoExtratoService {
           }),
         ),
       );
+    }
+
+    if (aprovadosCount > 0) {
+      await notificarAtualizacaoTempoRealTesouraria("conciliacao_extrato");
     }
 
     return {

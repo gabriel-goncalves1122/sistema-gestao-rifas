@@ -31,8 +31,12 @@ import {
   resolverVendedorDoBilhete,
 } from "../helpers/vendedorLookupHelper";
 import { TesourariaRelatorioRepository } from "../repositories/tesourariaRelatorioRepository";
+import { notificarAtualizacaoTempoRealTesouraria } from "../helpers/sinalizadorTempoRealHelper";
+import { PixTransacoesService } from "./pixTransacoesService";
 
 const VALOR_RIFA = 10;
+
+let promessaRelatorioEmAndamento: Promise<RelatorioTesourariaResponse> | null = null;
 
 interface TotaisGlobaisRelatorio {
   rifasPagasPix: number;
@@ -46,13 +50,33 @@ interface TotaisGlobaisRelatorio {
 
 export class TesourariaRelatorioService {
   /**
+   * Limpa promessas pendentes do relatório financeiro em memória (utilizado em testes).
+   */
+  static limparCacheRelatorio(): void {
+    promessaRelatorioEmAndamento = null;
+  }
+
+  /**
    * Gera o relatório financeiro consolidado da Tesouraria e de Desempenho.
    * Vincula bilhetes aos aderidos de forma resiliente (via `vendedor_id` e fallback de `vendedor_cpf` normalizado),
    * separando métricas de Pix (`MERCADOPAGO_API` com taxa de 1% vs. `EMV_OFFLINE` integral) e comprovantes manuais.
+   * Utiliza deduplicação in-flight para chamadas simultâneas mantendo leitura sempre fresca do Firestore.
    *
    * @returns {Promise<RelatorioTesourariaResponse>} Resumo geral e lista de desempenho por aderido.
    */
   static async obterRelatorioTesouraria(): Promise<RelatorioTesourariaResponse> {
+    if (promessaRelatorioEmAndamento) {
+      return promessaRelatorioEmAndamento;
+    }
+
+    promessaRelatorioEmAndamento = this.gerarRelatorioTesouraria().finally(() => {
+      promessaRelatorioEmAndamento = null;
+    });
+
+    return promessaRelatorioEmAndamento;
+  }
+
+  private static async gerarRelatorioTesouraria(): Promise<RelatorioTesourariaResponse> {
     const superAdmins = obterSuperAdmins();
     const cargosAdmin = new Set([
       ...CARGOS_TESOURARIA_OU_ADMIN,
@@ -109,7 +133,13 @@ export class TesourariaRelatorioService {
     compradorId: string,
     dados: DadosAtualizacaoCompradorCompra,
   ) {
-    return TesourariaRelatorioRepository.atualizarCompradorAtomicamente(compradorId, dados);
+    const resultado = await TesourariaRelatorioRepository.atualizarCompradorAtomicamente(
+      compradorId,
+      dados,
+    );
+    PixTransacoesService.limparCacheMemoria();
+    await notificarAtualizacaoTempoRealTesouraria("atualizar_comprador");
+    return resultado;
   }
 
   /**

@@ -71,6 +71,13 @@ export class TesourariaService {
   }
 
   /**
+   * Retorna transações Pix e resumo unificados em uma única consulta para otimizar o carregamento.
+   */
+  static async buscarPixTransacoesComResumo() {
+    return PixTransacoesService.buscarTransacoesEResumo();
+  }
+
+  /**
    * Computa o resumo estatístico das transações Pix (total pago, pendente, recusado, ticket médio).
    *
    * @returns {Promise<PixTransacoesResumo>} Métricas financeiras e contagens.

@@ -8,6 +8,7 @@ import {
 } from "../checkout/strategies/baseCheckoutStrategy";
 import { CheckoutStrategyFactory } from "../checkout/checkoutStrategyFactory";
 import { CheckoutPixRepository } from "../checkout/repositories/checkoutPixRepository";
+import { notificarAtualizacaoTempoRealTesouraria } from "../helpers/sinalizadorTempoRealHelper";
 
 export class ConfirmarEnvioCheckoutPixService {
   /**
@@ -38,6 +39,8 @@ export class ConfirmarEnvioCheckoutPixService {
     }
 
     const strategy = CheckoutStrategyFactory.obterPorPagamento(pagamento, repository);
-    return await strategy.confirmarEnvioComprovante(params);
+    const resultado = await strategy.confirmarEnvioComprovante(params);
+    await notificarAtualizacaoTempoRealTesouraria("confirmar_envio_comprovante");
+    return resultado;
   }
 }

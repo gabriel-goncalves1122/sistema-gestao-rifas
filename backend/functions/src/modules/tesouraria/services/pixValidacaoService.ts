@@ -6,6 +6,8 @@ import * as admin from "firebase-admin";
 import { enviarEmailRecibo } from "../../rifas/emailService";
 import { ComprasManuaisService } from "./comprasManuaisService";
 import { PixTransacoesService } from "./pixTransacoesService";
+import { TesourariaRelatorioService } from "./tesourariaRelatorioService";
+import { notificarAtualizacaoTempoRealTesouraria } from "../helpers/sinalizadorTempoRealHelper";
 import {
   bilhetePertenceAoPagamento,
   ehChaveManual,
@@ -113,6 +115,8 @@ export class PixValidacaoService {
       : false;
 
     PixTransacoesService.limparCacheMemoria();
+    TesourariaRelatorioService.limparCacheRelatorio();
+    await notificarAtualizacaoTempoRealTesouraria("aceitar_pix");
 
     return {
       sucesso: true,
@@ -149,6 +153,7 @@ export class PixValidacaoService {
       });
 
       PixTransacoesService.limparCacheMemoria();
+    TesourariaRelatorioService.limparCacheRelatorio();
 
       return {
         sucesso: true,
@@ -168,6 +173,8 @@ export class PixValidacaoService {
     });
 
     PixTransacoesService.limparCacheMemoria();
+    TesourariaRelatorioService.limparCacheRelatorio();
+    await notificarAtualizacaoTempoRealTesouraria("negar_pix");
 
     return {
       sucesso: true,

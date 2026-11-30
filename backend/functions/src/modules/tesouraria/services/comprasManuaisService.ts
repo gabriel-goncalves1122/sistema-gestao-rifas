@@ -10,6 +10,7 @@ import {
   montarPayloadBilheteRecusado,
   resolverFiltrosChaveManual,
 } from "../helpers/validacaoCompraHelper";
+import { notificarAtualizacaoTempoRealTesouraria } from "../helpers/sinalizadorTempoRealHelper";
 
 export interface ResultadoAceiteCompraManual {
   sucesso: boolean;
@@ -84,6 +85,8 @@ export class ComprasManuaisService {
         )
       : false;
 
+    await notificarAtualizacaoTempoRealTesouraria("aceitar_compra_manual");
+
     return {
       sucesso: true,
       statusValidacao: "aceita",
@@ -119,6 +122,8 @@ export class ComprasManuaisService {
       emailTesouraria: params.emailTesouraria,
       motivo: params.motivo,
     });
+
+    await notificarAtualizacaoTempoRealTesouraria("negar_compra_manual");
 
     return {
       sucesso: true,

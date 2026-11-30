@@ -7,8 +7,9 @@ const mockTransactionSet = jest.fn<any>();
 const pagamentos = new Map<string, any>();
 const bilhetes = new Map<string, any>();
 const notificacoes = new Map<string, any>();
+const configuracoes = new Map<string, any>();
 
-type CollectionName = "pagamentos_pix" | "bilhetes" | "notificacoes";
+type CollectionName = "pagamentos_pix" | "bilhetes" | "notificacoes" | "configuracoes";
 
 interface MockRef {
   collectionName: CollectionName;
@@ -20,6 +21,7 @@ interface MockRef {
 function storeFor(collectionName: CollectionName) {
   if (collectionName === "pagamentos_pix") return pagamentos;
   if (collectionName === "bilhetes") return bilhetes;
+  if (collectionName === "configuracoes") return configuracoes;
   return notificacoes;
 }
 

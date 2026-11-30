@@ -229,6 +229,21 @@ export function montarPixTransacao(
       ?.comprovante_url || null;
   const chaveBruta = chaveCompra(base);
 
+  const statusValidacao = resolverStatusValidacaoBilhete(base);
+  const analiseBruta =
+    bilhetesOrdenados.find((b) => Boolean(b.analise_ocr))?.analise_ocr ??
+    base.analise_ocr ??
+    null;
+  const analiseDto = converterAnaliseOcrParaDto(analiseBruta);
+  const analiseCompactada =
+    analiseDto && (statusValidacao === "aceita" || statusValidacao === "negada")
+      ? {
+          ...analiseDto,
+          motivos: [],
+          e2eConflitos: undefined,
+        }
+      : analiseDto;
+
   return {
     id: idNormalizado || `rifas-${numerosRifas.join("-")}`,
     pixOrderId: base.pix_order_id || undefined,
@@ -266,7 +281,7 @@ export function montarPixTransacao(
     })),
     quantidadeRifas,
     compradorId: base.comprador_id || null,
-    statusValidacao: resolverStatusValidacaoBilhete(base),
+    statusValidacao,
     observacao:
       pagamento === "DECLINED"
         ? base.motivo_recusa || "Comprovante recusado pela tesouraria."
@@ -275,10 +290,6 @@ export function montarPixTransacao(
     provedor,
     comprovanteUrl,
     chaveAcao: chaveBruta,
-    analiseOcr: converterAnaliseOcrParaDto(
-      bilhetesOrdenados.find((b) => Boolean(b.analise_ocr))?.analise_ocr ??
-        base.analise_ocr ??
-        null,
-    ),
+    analiseOcr: analiseCompactada,
   };
 }

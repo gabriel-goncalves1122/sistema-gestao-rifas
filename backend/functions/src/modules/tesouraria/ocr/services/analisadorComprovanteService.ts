@@ -14,6 +14,7 @@ import {
   converterAnaliseOcrParaDto,
 } from "../contracts/ocrContracts";
 import { PixValidacaoService } from "../../services/pixValidacaoService";
+import { notificarAtualizacaoTempoRealTesouraria } from "../../helpers/sinalizadorTempoRealHelper";
 import { ExtratorDocumentoFactory } from "../extractors/extratorDocumentoFactory";
 import { TesseractWorkerSingleton } from "../extractors/tesseractWorkerSingleton";
 import { criarCadeiaAnaliseComprovantePadrao } from "../handlers/cadeiaAnaliseComprovanteFactory";
@@ -200,6 +201,8 @@ export class AnalisadorComprovanteService {
         }
       }
 
+      await notificarAtualizacaoTempoRealTesouraria("ocr_concluido");
+
       return converterAnaliseOcrParaDto(analiseFirestore);
     } catch (error) {
       const mensagemErro =
@@ -369,6 +372,8 @@ export class AnalisadorComprovanteService {
             .catch(() => {});
         }
       }
+
+      await notificarAtualizacaoTempoRealTesouraria("ocr_bilhete_concluido");
 
       return converterAnaliseOcrParaDto(analiseFirestore);
     } catch (error) {

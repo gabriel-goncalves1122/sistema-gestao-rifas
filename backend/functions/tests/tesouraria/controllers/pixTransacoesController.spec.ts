@@ -9,6 +9,7 @@ import { criarReqResTesourariaController } from "../../tesouraria/helpers/criarR
 
 const mocks = {
   buscarPixTransacoes: jest.fn<any>(),
+  buscarPixTransacoesComResumo: jest.fn<any>(),
   obterPixTransacoesResumo: jest.fn<any>(),
   sincronizarPixTransacoes: jest.fn<any>(),
   aceitarPixTransacao: jest.fn<any>(),
@@ -18,6 +19,7 @@ const mocks = {
 jest.mock("../../../src/modules/tesouraria/tesourariaService", () => ({
   TesourariaService: {
     buscarPixTransacoes: mocks.buscarPixTransacoes,
+    buscarPixTransacoesComResumo: mocks.buscarPixTransacoesComResumo,
     obterPixTransacoesResumo: mocks.obterPixTransacoesResumo,
     sincronizarPixTransacoes: mocks.sincronizarPixTransacoes,
     aceitarPixTransacao: mocks.aceitarPixTransacao,
@@ -54,6 +56,24 @@ describe("Controllers Tesouraria: Pix transações", () => {
     expect(mocks.buscarPixTransacoes).toHaveBeenCalledTimes(1);
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith({ transacoes });
+  });
+
+  it("Deve listar transações e resumo juntos quando incluirResumo=1", async () => {
+    const transacoes = [{ id: "tx_001", statusPagamento: "PAID" }];
+    const resumo = { totalRecebido: 100 };
+
+    mocks.buscarPixTransacoesComResumo.mockResolvedValueOnce({
+      transacoes,
+      resumo,
+    });
+    req.query = { incluirResumo: "1" };
+
+    await listarPixTransacoes(req as AuthRequest, res as Response);
+
+    expect(mocks.buscarPixTransacoesComResumo).toHaveBeenCalledTimes(1);
+    expect(mocks.buscarPixTransacoes).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith({ transacoes, resumo });
   });
 
   it("Deve retornar resumo das transações Pix", async () => {

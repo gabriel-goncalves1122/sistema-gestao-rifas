@@ -206,4 +206,76 @@ describe("Service: PixTransacoesService", () => {
     expect(aplicarSpy).toHaveBeenCalledTimes(3);
     aplicarSpy.mockRestore();
   });
+
+  it("Deve deduplicar leituras concorrentes no Firestore e retornar transacoes + resumo em buscarTransacoesEResumo", async () => {
+    mockGet.mockResolvedValueOnce({
+      docs: [
+        {
+          id: "001",
+          data: () => ({
+            status: "pago",
+            pix_order_id: "RIFA123",
+            provedor_pagamento: "EMV_OFFLINE",
+            comprador_id: "COMP_1",
+            comprador_nome: "Ana",
+            vendedor_cpf: "12345678909",
+            data_reserva: "2026-01-01T10:00:00.000Z",
+          }),
+        },
+      ],
+    });
+
+    const [painelA, painelB] = await Promise.all([
+      PixTransacoesService.buscarTransacoesEResumo(),
+      PixTransacoesService.buscarTransacoesEResumo(),
+    ]);
+
+    expect(mockGet).toHaveBeenCalledTimes(1);
+    expect(painelA.transacoes).toHaveLength(1);
+    expect(painelB.resumo.pixRecebidoBruto).toBe(10);
+  });
+
+  it("Não deve reter cache obsoleto entre chamadas sequenciais após atualização de pagamento", async () => {
+    mockGet
+      .mockResolvedValueOnce({
+        docs: [
+          {
+            id: "001",
+            data: () => ({
+              status: "pendente",
+              status_pagamento_banco: "IN_ANALYSIS",
+              pix_order_id: "RIFA999",
+              provedor_pagamento: "EMV_OFFLINE",
+              comprador_id: "COMP_1",
+              comprador_nome: "Ana",
+              comprovante_url: "https://storage.mock/comprovante-999.jpg",
+              data_reserva: "2026-01-01T10:00:00.000Z",
+            }),
+          },
+        ],
+      })
+      .mockResolvedValueOnce({
+        docs: [
+          {
+            id: "001",
+            data: () => ({
+              status: "pago",
+              pix_order_id: "RIFA999",
+              provedor_pagamento: "EMV_OFFLINE",
+              comprador_id: "COMP_1",
+              comprador_nome: "Ana",
+              data_reserva: "2026-01-01T10:00:00.000Z",
+              data_pagamento: "2026-01-01T10:01:00.000Z",
+            }),
+          },
+        ],
+      });
+
+    const primeiraLeitura = await PixTransacoesService.buscarTransacoes();
+    const segundaLeitura = await PixTransacoesService.buscarTransacoes();
+
+    expect(mockGet).toHaveBeenCalledTimes(2);
+    expect(primeiraLeitura[0]?.statusPagamento).toBe("IN_ANALYSIS");
+    expect(segundaLeitura[0]?.statusPagamento).toBe("PAID");
+  });
 });

@@ -6,6 +6,7 @@ import * as admin from "firebase-admin";
 import { Bilhete } from "../../types/models";
 import { DadosCorrecaoDadosRifas } from "../types/rifasTypes";
 import { obterContextoAderidoPorEmail } from "../helpers/usuarioRifasHelper";
+import { notificarAtualizacaoTempoRealTesouraria } from "../../tesouraria/helpers/sinalizadorTempoRealHelper";
 
 /**
  * Valida a presença de rifas e dados cadastrais mínimos obrigatórios (nome e telefone) para a correção.
@@ -189,6 +190,7 @@ export class CorrecaoDadosRifasService {
       throw new Error("RIFAS_NOT_FOUND");
     }
 
+    await notificarAtualizacaoTempoRealTesouraria("corrigir_dados_rifas");
     return true;
   }
 }

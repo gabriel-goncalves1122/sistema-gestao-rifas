@@ -3,6 +3,7 @@ import * as admin from "firebase-admin";
 
 const mockGet = jest.fn<any>();
 const mockSet = jest.fn<any>();
+const mockTransactionSet = jest.fn<any>();
 const mockUpdate = jest.fn<any>();
 const mockRunTransaction = jest.fn<any>();
 const mockWhere = jest.fn<any>();
@@ -87,7 +88,7 @@ describe("Service: NotificarCorrecaoDadosService", () => {
         ],
       }),
       update: mockUpdate,
-      set: mockSet,
+      set: mockTransactionSet,
     };
 
     mockRunTransaction.mockImplementationOnce(async (cb: any) => {
