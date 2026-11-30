@@ -2,7 +2,10 @@
 
 import { AuthRequest } from "../../../src/shared/middlewares/authMiddleware";
 import { criarReqResTesourariaController } from "../helpers/criarReqResTesourariaController";
-import { cancelarCheckoutPix } from "../../../src/modules/tesouraria/controllers/cancelarCheckoutPixController";
+import {
+  cancelarCheckoutPix,
+  cancelarCheckoutPixPorReferencia,
+} from "../../../src/modules/tesouraria/controllers/cancelarCheckoutPixController";
 import { CancelarCheckoutPixService } from "../../../src/modules/tesouraria/services/cancelarCheckoutPixService";
 
 jest.mock("../../../src/modules/tesouraria/services/cancelarCheckoutPixService");
@@ -93,5 +96,39 @@ describe("cancelarCheckoutPixController", () => {
 
     expect(res.status).toHaveBeenCalledWith(401);
     expect(res.json).toHaveBeenCalledWith({ error: "Você não tem permissão para cancelar este pagamento." });
+  });
+
+  it("deve retornar 409 se o pagamento já estiver aprovado (PAGAMENTO_JA_APROVADO)", async () => {
+    req.params = { id: "pag_123" };
+    (CancelarCheckoutPixService.executar as jest.Mock).mockRejectedValueOnce(
+      new Error("PAGAMENTO_JA_APROVADO"),
+    );
+
+    await cancelarCheckoutPix(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(res.json).toHaveBeenCalledWith({
+      error: "Este pagamento já foi aprovado e não pode ser cancelado.",
+      code: "PAGAMENTO_JA_APROVADO",
+    });
+  });
+
+  it("cancelarCheckoutPixPorReferencia deve cancelar lote pelo referenceId com sucesso", async () => {
+    req.params = { referenceId: "rifas-pix-ref-001" };
+    (CancelarCheckoutPixService.executarPorReferencia as jest.Mock).mockResolvedValueOnce(
+      undefined,
+    );
+
+    await cancelarCheckoutPixPorReferencia(req, res);
+
+    expect(CancelarCheckoutPixService.executarPorReferencia).toHaveBeenCalledWith({
+      uid: "tesouraria_123",
+      email: "tesouraria@teste.com",
+      role: "tesouraria",
+      referenceId: "rifas-pix-ref-001",
+      reterReserva: false,
+    });
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith({ message: "Reserva cancelada com sucesso." });
   });
 });

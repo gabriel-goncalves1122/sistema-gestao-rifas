@@ -8,11 +8,12 @@ import "./shared/config/firebaseAdmin";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
-import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+import rateLimit from "express-rate-limit";
 import { onRequest } from "firebase-functions/v2/https";
 
 import masterRouter from "./routes";
 import { errorHandler } from "./shared/middlewares/errorHandler";
+import { obterChaveIpRateLimit } from "./shared/middlewares/rateLimitMiddleware";
 
 // ============================================================================
 // CONFIGURAÇÃO DO EXPRESS
@@ -105,35 +106,44 @@ app.use(
 // RATE LIMITING
 // ============================================================================
 
-const getIpRateLimitKey = (req: express.Request) =>
-  ipKeyGenerator(req.ip || req.socket.remoteAddress || "unknown");
-
 const apiLimiter = rateLimit({
   windowMs: 60_000,
-  max: 60,
+  // Teto global alto por IP para comportar redes compartilhadas (ex: campus/CGNAT).
+  // Rotas autenticadas aplicam limitacao fina por `uid` apos `validateToken`.
+  max: 1200,
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: getIpRateLimitKey,
+  keyGenerator: obterChaveIpRateLimit,
+  skip: (req) =>
+    req.path.startsWith("/auth") ||
+    req.path.startsWith("/api/auth") ||
+    req.path.includes("/tesouraria/checkout/pix/webhook"),
   message: { error: "Muitas requisições. Tente novamente em instantes.", code: "RATE_LIMIT" },
 });
 
-app.use("/auth", rateLimit({
-  windowMs: 60_000,
-  max: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  keyGenerator: getIpRateLimitKey,
-  message: { error: "Muitas tentativas de autenticação. Aguarde.", code: "RATE_LIMIT" },
-}));
+app.use(
+  ["/auth", "/api/auth"],
+  rateLimit({
+    windowMs: 60_000,
+    max: 20,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: obterChaveIpRateLimit,
+    message: { error: "Muitas tentativas de autenticação. Aguarde.", code: "RATE_LIMIT" },
+  }),
+);
 
-app.use("/tesouraria/checkout/pix/webhook", rateLimit({
-  windowMs: 60_000,
-  max: 30,
-  standardHeaders: true,
-  legacyHeaders: false,
-  keyGenerator: getIpRateLimitKey,
-  message: { error: "Muitas requisições de webhook.", code: "RATE_LIMIT" },
-}));
+app.use(
+  ["/tesouraria/checkout/pix/webhook", "/api/tesouraria/checkout/pix/webhook"],
+  rateLimit({
+    windowMs: 60_000,
+    max: 60,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: obterChaveIpRateLimit,
+    message: { error: "Muitas requisições de webhook.", code: "RATE_LIMIT" },
+  }),
+);
 
 app.use(apiLimiter);
 

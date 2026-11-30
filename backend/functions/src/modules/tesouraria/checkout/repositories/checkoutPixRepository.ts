@@ -53,6 +53,11 @@ export class CheckoutPixRepository {
   }
 
   /** @inheritdoc */
+  async buscarPagamentoPorReferenceId(referenceId: string): Promise<PagamentoPix | null> {
+    return this.evento.buscarPagamentoPorReferenceId(referenceId);
+  }
+
+  /** @inheritdoc */
   async verificarDisponibilidadeRifas(
     numeros: string[],
     sessaoCheckoutId?: string,

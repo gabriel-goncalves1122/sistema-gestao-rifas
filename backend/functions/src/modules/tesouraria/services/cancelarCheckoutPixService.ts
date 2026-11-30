@@ -33,4 +33,41 @@ export class CancelarCheckoutPixService {
     await strategy.cancelarCheckout(params, pagamento);
     await notificarAtualizacaoTempoRealTesouraria("cancelar_checkout_pix");
   }
+
+  /**
+   * Cancela um checkout Pix pendente localizando-o pelo `reference_id` gravado nos bilhetes,
+   * permitindo destravar reservas presas quando o cliente perdeu o ID local do pagamento.
+   *
+   * @param {Omit<CancelarCheckoutInput, "pagamentoId"> & { referenceId: string }} params - Contexto autenticado e `reference_id` do lote.
+   * @returns {Promise<void>}
+   * @throws {Error} `"UNAUTHORIZED"`, `"PAGAMENTO_NOT_FOUND"`, `"PAGAMENTO_JA_APROVADO"` ou `"STATUS_INVALIDO_CANCELAMENTO"`.
+   * @transactional Executa a liberação dos bilhetes e atualização do pagamento atomicamente.
+   */
+  static async executarPorReferencia(
+    params: Omit<CancelarCheckoutInput, "pagamentoId"> & { referenceId: string },
+  ): Promise<void> {
+    if (!params.uid || !params.referenceId) {
+      throw new Error("UNAUTHORIZED");
+    }
+
+    const repository = new CheckoutPixRepository();
+    const pagamento = await repository.buscarPagamentoPorReferenceId(params.referenceId);
+
+    if (!pagamento) {
+      throw new Error("PAGAMENTO_NOT_FOUND");
+    }
+
+    const strategy = CheckoutStrategyFactory.obterPorPagamento(pagamento, repository);
+    await strategy.cancelarCheckout(
+      {
+        uid: params.uid,
+        email: params.email,
+        role: params.role,
+        pagamentoId: pagamento.id,
+        reterReserva: params.reterReserva,
+      },
+      pagamento,
+    );
+    await notificarAtualizacaoTempoRealTesouraria("cancelar_checkout_pix");
+  }
 }

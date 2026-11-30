@@ -39,6 +39,31 @@ export class CheckoutEventoRepository extends BaseFirestoreRepository {
   }
 
   /**
+   * Busca um documento de pagamento Pix pelo seu `reference_id` vinculado aos bilhetes.
+   *
+   * @param {string} referenceId - Identificador de referência (`pix_reference_id`) gravado no bilhete.
+   * @returns {Promise<PagamentoPix | null>} Documento encontrado ou `null`.
+   */
+  async buscarPagamentoPorReferenceId(referenceId: string): Promise<PagamentoPix | null> {
+    const snap = await this.getDb()
+      .collection("pagamentos_pix")
+      .where("reference_id", "==", referenceId)
+      .limit(1)
+      .get();
+
+    if (snap.empty) {
+      return null;
+    }
+
+    const doc = snap.docs[0];
+    const dados = doc.data() as PagamentoPix;
+    return {
+      ...dados,
+      id: dados?.id || doc.id,
+    };
+  }
+
+  /**
    * Aplica transacionalmente um evento canônico de status de pagamento no Firestore,
    * atualizando `pagamentos_pix`, os `bilhetes` vinculados e disparando notificação quando liberados.
    *

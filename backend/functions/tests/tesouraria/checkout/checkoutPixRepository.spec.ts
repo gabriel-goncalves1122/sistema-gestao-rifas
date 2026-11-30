@@ -105,7 +105,7 @@ describe("CheckoutPixRepository", () => {
       expect(await repository.obterPagamentoAtivoPorLock("LOCK_1")).toBeNull();
     });
 
-    it("deve retornar o pagamento se ele estiver ativo e ignorar órfão em CRIANDO > 45s", async () => {
+    it("deve retornar o pagamento se ele estiver ativo, ignorar órfão em CRIANDO > 15s e não reutilizar IN_ANALYSIS", async () => {
       const pagamentoMock = { status_pagamento_banco: "WAITING" };
       mockGet
         .mockResolvedValueOnce({ exists: true, data: () => ({ payment_id: "PAY_123" }) })
@@ -113,10 +113,17 @@ describe("CheckoutPixRepository", () => {
 
       expect(await repository.obterPagamentoAtivoPorLock("LOCK_1")).toEqual(pagamentoMock);
 
+      const pagamentoCriandoRecente = {
+        status_pagamento_banco: "CRIANDO",
+        pix_order_id: null,
+        data_criacao: new Date(Date.now() - 5 * 1000).toISOString(),
+      } as any;
+      expect(isPagamentoPixAtivoValido(pagamentoCriandoRecente)).toBe(true);
+
       const pagamentoOrfao = {
         status_pagamento_banco: "CRIANDO",
         pix_order_id: null,
-        data_criacao: new Date(Date.now() - 60 * 1000).toISOString(),
+        data_criacao: new Date(Date.now() - 20 * 1000).toISOString(),
       } as any;
 
       expect(isPagamentoPixAtivoValido(pagamentoOrfao)).toBe(false);
@@ -127,11 +134,11 @@ describe("CheckoutPixRepository", () => {
       } as any;
       expect(isPagamentoPixAtivoValido(pagamentoExpirado)).toBe(false);
 
-      const pagamentoEmAnaliseVencido = {
+      const pagamentoEmAnalise = {
         status_pagamento_banco: "IN_ANALYSIS",
-        data_expiracao: new Date(Date.now() - 1000).toISOString(),
+        data_expiracao: new Date(Date.now() + 60 * 1000).toISOString(),
       } as any;
-      expect(isPagamentoPixAtivoValido(pagamentoEmAnaliseVencido)).toBe(true);
+      expect(isPagamentoPixAtivoValido(pagamentoEmAnalise)).toBe(false);
 
       mockGet
         .mockResolvedValueOnce({ exists: true, data: () => ({ payment_id: "PAY_ORFAO" }) })

@@ -125,9 +125,25 @@ describe("Helper: checkoutPixHelper", () => {
       email: "novo@email.com",
       dataBase,
     });
+    const chaveNovaApiBuyerA = montarIdempotencyKeyPix({
+      vendedorId: "ADERIDO_001",
+      numerosRifas: ["001", "002"],
+      nome: "Maria Silva",
+      telefone: "(35) 99999-1111",
+      dataBase,
+    });
+    const chaveNovaApiBuyerB = montarIdempotencyKeyPix({
+      vendedorId: "ADERIDO_001",
+      numerosRifas: ["001", "002"],
+      nome: "João Souza",
+      telefone: "35999992222",
+      dataBase,
+    });
 
     expect(chaveA).toBe(chaveB);
     expect(chaveA).not.toBe(chaveCompradorCorrigido);
+    expect(chaveNovaApiBuyerA).not.toBe(chaveNovaApiBuyerB);
+    expect(chaveNovaApiBuyerA).not.toBe(chaveA);
     expect(chaveA).toHaveLength(64);
   });
 

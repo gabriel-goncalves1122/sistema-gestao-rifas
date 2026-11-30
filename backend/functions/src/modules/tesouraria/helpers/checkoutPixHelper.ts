@@ -32,7 +32,7 @@ export interface QrCodeCheckoutNormalizado {
 }
 
 export const CHECKOUT_PIX_IDEMPOTENCIA_JANELA_MS = 5 * 60 * 1000;
-export const LOCK_CRIANDO_TIMEOUT_MS = 45 * 1000;
+export const LOCK_CRIANDO_TIMEOUT_MS = 15 * 1000;
 
 /**
  * Verifica se um bilhete atualmente em status 'reservado' já teve sua reserva Pix expirada
@@ -222,11 +222,13 @@ export function montarReferenceIdPix(compradorId: string): string {
 /**
  * Gera uma chave de idempotência determinística em SHA-256 baseada no vendedor,
  * bilhetes ordenados, dados do comprador (opcional) e uma janela temporal de 5 minutos,
- * evitando cobranças duplicadas em cliques repetidos sem bloquear correções cadastrais.
+ * evitando cobranças duplicadas em cliques repetidos sem bloquear alterações ou correções cadastrais.
  *
  * @param {Object} params - Parâmetros da cobrança.
  * @param {string} params.vendedorId - UID do vendedor logado.
  * @param {string[]} params.numerosRifas - Lista de números de rifa envolvidos.
+ * @param {string} [params.nome] - Nome do comprador para evitar colisões na Nova API sem CPF/e-mail.
+ * @param {string} [params.telefone] - Telefone do comprador para evitar colisões na Nova API sem CPF/e-mail.
  * @param {string} [params.documento] - CPF ou CNPJ do comprador para diferenciar retentativas após correção.
  * @param {string} [params.email] - E-mail do comprador para diferenciar retentativas após correção.
  * @param {Date} [params.dataBase] - Timestamp base para cálculo da janela.
@@ -235,6 +237,8 @@ export function montarReferenceIdPix(compradorId: string): string {
 export function montarIdempotencyKeyPix(params: {
   vendedorId: string;
   numerosRifas: string[];
+  nome?: string;
+  telefone?: string;
   documento?: string;
   email?: string;
   dataBase?: Date;
@@ -244,9 +248,14 @@ export function montarIdempotencyKeyPix(params: {
       CHECKOUT_PIX_IDEMPOTENCIA_JANELA_MS,
   );
   const rifasOrdenadas = [...params.numerosRifas].sort().join(",");
+  const nomeNormalizado = String(params.nome || "").trim().toLowerCase();
+  const telefoneNormalizado = somenteNumeros(params.telefone);
+  const documentoNormalizado = somenteNumeros(params.documento);
+  const emailNormalizado = String(params.email || "").trim().toLowerCase();
+
   const sufixoComprador =
-    params.documento || params.email
-      ? `|${somenteNumeros(params.documento)}|${String(params.email || "").trim().toLowerCase()}`
+    nomeNormalizado || telefoneNormalizado || documentoNormalizado || emailNormalizado
+      ? `|${nomeNormalizado}|${telefoneNormalizado}|${documentoNormalizado}|${emailNormalizado}`
       : "";
 
   return crypto

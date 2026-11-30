@@ -136,6 +136,8 @@ export abstract class BaseCheckoutStrategy {
     const idempotencyKey = montarIdempotencyKeyPix({
       vendedorId: contextoAderido.idAderido,
       numerosRifas: dados.numerosRifas,
+      nome: dados.nome,
+      telefone: dados.telefone,
       documento: dados.documento,
       email: dados.email,
     });

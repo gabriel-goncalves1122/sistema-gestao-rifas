@@ -4,15 +4,22 @@
 import { Router } from "express";
 
 import { validateToken } from "../../../shared/middlewares/authMiddleware";
+import { criarRateLimiterPorUsuario } from "../../../shared/middlewares/rateLimitMiddleware";
 import { rifasController } from "../rifasController";
 
 const minhasRifasRoutes = Router();
+
+const rateLimiterLeituraPorUsuario = criarRateLimiterPorUsuario({
+  maxPorMinuto: 120,
+  mensagemErro: "Muitas atualizações em sequência no painel. Aguarde alguns segundos e tente novamente.",
+});
 
 // GET /rifas/minhas-rifas
 // Retorna os bilhetes vinculados ao aderido autenticado.
 minhasRifasRoutes.get(
   "/minhas-rifas",
   validateToken,
+  rateLimiterLeituraPorUsuario,
   rifasController.getMinhasRifas,
 );
 
@@ -21,6 +28,7 @@ minhasRifasRoutes.get(
 minhasRifasRoutes.get(
   "/meu-relatorio",
   validateToken,
+  rateLimiterLeituraPorUsuario,
   rifasController.obterMeuRelatorioVendas,
 );
 
@@ -28,6 +36,7 @@ minhasRifasRoutes.get(
 minhasRifasRoutes.get(
   "/minhas-rifas/relatorio",
   validateToken,
+  rateLimiterLeituraPorUsuario,
   rifasController.obterMeuRelatorioVendas,
 );
 

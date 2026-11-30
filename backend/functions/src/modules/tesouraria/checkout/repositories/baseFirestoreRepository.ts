@@ -7,7 +7,7 @@ import * as admin from "firebase-admin";
 import { PagamentoPix } from "../../../types/models";
 import { LOCK_CRIANDO_TIMEOUT_MS } from "../../helpers/checkoutPixHelper";
 
-export const STATUS_PAGAMENTO_PIX_ATIVO = ["CRIANDO", "WAITING", "IN_ANALYSIS"];
+export const STATUS_PAGAMENTO_PIX_ATIVO = ["CRIANDO", "WAITING"];
 
 export interface ResultadoAplicacaoEventoPix {
   sucesso: boolean;
@@ -18,6 +18,9 @@ export interface ResultadoAplicacaoEventoPix {
 
 /**
  * Avalia se um documento de pagamento Pix vinculado a um lock de idempotência está ativo e válido.
+ *
+ * Pagamentos já submetidos (`"IN_ANALYSIS"`) não são reutilizados como cobranças pendentes em aberto,
+ * impedindo que voltem mascarados como `"aguardando_pagamento"` na criação do checkout.
  *
  * @param {PagamentoPix} pagamento - Documento do pagamento armazenado no Firestore.
  * @param {number} [agoraMs=Date.now()] - Timestamp atual em milissegundos.
@@ -39,7 +42,7 @@ export function isPagamentoPixAtivoValido(
     }
   }
 
-  if (status !== "IN_ANALYSIS" && pagamento.data_expiracao) {
+  if (pagamento.data_expiracao) {
     const expiraMs = new Date(pagamento.data_expiracao).getTime();
     if (Number.isFinite(expiraMs) && agoraMs > expiraMs) {
       return false;
