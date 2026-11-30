@@ -69,4 +69,20 @@ describe("calcularMetricasConsolidadasAderido", () => {
     expect(resultado.contadoresRifas.todas).toBe(0);
     expect(resultado.gruposRecusados).toEqual([]);
   });
+
+  it("Deve tolerar data_reserva fora do formato string sem lançar erro", () => {
+    const rifas = [
+      {
+        numero: "00007",
+        status: "recusado",
+        comprador_nome: "Pedro",
+        motivo_recusa: "Dados inconsistentes",
+        data_reserva: { seconds: 1700000000 } as unknown as string,
+      },
+    ] as RifaAderido[];
+
+    const resultado = calcularMetricasConsolidadasAderido(rifas);
+    expect(resultado.gruposRecusados).toHaveLength(1);
+    expect(resultado.gruposRecusados[0].bilhetes).toEqual(["00007"]);
+  });
 });

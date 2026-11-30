@@ -485,5 +485,175 @@ describe("Componente <CheckoutModal />", () => {
       expect(screen.getByText(/20,00/i)).toBeInTheDocument();
       expect(screen.queryByText(/#099/i)).not.toBeInTheDocument();
     });
+
+    it("Deve exibir aviso de cancelamento com opção de nova cobrança na Nova API quando onSnapshot receber CANCELLED", async () => {
+      vi.mocked(checkoutPixService.criarCobrancaPix).mockResolvedValueOnce({
+        id: "pix_canc_123",
+        status: "aguardando_pagamento",
+        copiaECola: "000201PIXCANC",
+        expiraEm: "2030-01-01T12:00:00.000Z",
+      });
+
+      render(
+        <CheckoutModal
+          invalidarDadosPainel={vi.fn()}
+          open={true}
+          onClose={mockOnClose}
+          onSuccess={mockOnSuccess}
+          numerosRifas={["001"]}
+        />,
+      );
+
+      fireEvent.change(screen.getByTestId("checkout-nome"), {
+        target: { value: "Lucas" },
+      });
+      fireEvent.change(screen.getByTestId("checkout-telefone"), {
+        target: { value: "35999998888" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /gerar pagamento/i }));
+
+      expect(await screen.findByText("000201PIXCANC")).toBeInTheDocument();
+
+      await act(async () => {
+        if (mockOnSnapshotCallback.current) {
+          mockOnSnapshotCallback.current({
+            exists: () => true,
+            data: () => ({ status_pagamento_banco: "CANCELLED" }),
+          });
+        }
+      });
+
+      await waitFor(() => {
+        expect(screen.getByText(/cancelad/i)).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: /Tentar novamente/i })).toBeInTheDocument();
+      });
+      expect(
+        screen.getByRole("button", { name: /Enviar Comprovante para Análise/i }),
+      ).toBeInTheDocument();
+    });
+
+    it("Deve reutilizar URL do Storage já enviada ao tentar reenviar comprovante após falha transitória da API", async () => {
+      vi.mocked(checkoutPixService.criarCobrancaPix).mockResolvedValueOnce({
+        id: "pix_retry_123",
+        status: "aguardando_pagamento",
+        copiaECola: "000201PIXRETRY",
+        expiraEm: "2030-01-01T12:00:00.000Z",
+      });
+
+      vi.mocked(checkoutPixService.confirmarEnvioPix)
+        .mockRejectedValueOnce(
+          Object.assign(new Error("Tempo limite excedido"), { code: "REQUEST_TIMEOUT" }),
+        )
+        .mockResolvedValueOnce({
+          sucesso: true,
+          mensagem: "Confirmado",
+        });
+
+      render(
+        <CheckoutModal
+          invalidarDadosPainel={vi.fn()}
+          open={true}
+          onClose={mockOnClose}
+          onSuccess={mockOnSuccess}
+          numerosRifas={["001"]}
+        />,
+      );
+
+      fireEvent.change(screen.getByTestId("checkout-nome"), {
+        target: { value: "Mariana" },
+      });
+      fireEvent.change(screen.getByTestId("checkout-telefone"), {
+        target: { value: "35999998888" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /gerar pagamento/i }));
+
+      expect(await screen.findByText("000201PIXRETRY")).toBeInTheDocument();
+
+      const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+      const fakeFile = new File(["dummy content"], "comprovante.png", {
+        type: "image/png",
+      });
+      await act(async () => {
+        fireEvent.change(fileInput, { target: { files: [fakeFile] } });
+      });
+
+      const btnEnviar = screen.getByRole("button", {
+        name: /Enviar Comprovante para Análise/i,
+      });
+      await waitFor(() => {
+        expect(btnEnviar).not.toBeDisabled();
+      });
+
+      fireEvent.click(btnEnviar);
+
+      await waitFor(() => {
+        expect(screen.getByText(/Tempo limite excedido/i)).toBeInTheDocument();
+      });
+
+      fireEvent.click(btnEnviar);
+
+      await waitFor(() => {
+        expect(mockOnSuccess).toHaveBeenCalled();
+      });
+
+      const { storageService } = await import("@/shared/services/storageService");
+      expect(storageService.uploadComprovante).toHaveBeenCalledTimes(1);
+      expect(checkoutPixService.confirmarEnvioPix).toHaveBeenCalledTimes(2);
+    });
+
+    it("Não deve fechar o modal nem apagar a cobrança local se cancelarCobrancaPix falhar ao tentar liberar reserva", async () => {
+      vi.mocked(checkoutPixService.criarCobrancaPix).mockResolvedValueOnce({
+        id: "pix_lock_123",
+        status: "aguardando_pagamento",
+        copiaECola: "000201PIXLOCK",
+        expiraEm: "2030-01-01T12:00:00.000Z",
+      });
+
+      vi.mocked(checkoutPixService.cancelarCobrancaPix)
+        .mockRejectedValueOnce(
+          Object.assign(new Error("Muitas requisições."), {
+            code: "RATE_LIMIT",
+            status: 429,
+          }),
+        )
+        .mockResolvedValueOnce(undefined);
+
+      render(
+        <CheckoutModal
+          invalidarDadosPainel={vi.fn()}
+          open={true}
+          onClose={mockOnClose}
+          onSuccess={mockOnSuccess}
+          numerosRifas={["001"]}
+        />,
+      );
+
+      fireEvent.change(screen.getByTestId("checkout-nome"), {
+        target: { value: "Lucía" },
+      });
+      fireEvent.change(screen.getByTestId("checkout-telefone"), {
+        target: { value: "35999998888" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /gerar pagamento/i }));
+
+      expect(await screen.findByText("000201PIXLOCK")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: /Fechar modal de venda/i }));
+      fireEvent.click(await screen.findByRole("button", { name: /Cancelar e Liberar/i }));
+
+      await waitFor(() => {
+        expect(screen.getByText(/Aguarde alguns segundos/i)).toBeInTheDocument();
+        expect(screen.queryByText(/Cancelar cobrança Pix\?/i)).not.toBeInTheDocument();
+      });
+      expect(mockOnClose).not.toHaveBeenCalled();
+      expect(screen.getByText("000201PIXLOCK")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: /Fechar modal de venda/i }));
+      fireEvent.click(await screen.findByRole("button", { name: /Cancelar e Liberar/i }));
+
+      await waitFor(() => {
+        expect(mockOnClose).toHaveBeenCalledTimes(1);
+      });
+    });
   });
 });

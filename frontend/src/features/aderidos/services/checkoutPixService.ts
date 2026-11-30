@@ -150,6 +150,22 @@ export const checkoutPixService = {
   },
 
   /**
+   * Cancela uma reserva Pix presa pelo `pix_reference_id` gravado nos bilhetes,
+   * liberando todo o lote vinculado sem depender da sessão local do checkout.
+   *
+   * @param {string} referenceId - Referência `pix_reference_id` do lote reservado.
+   * @returns {Promise<void>}
+   * @sideEffects Realiza requisição HTTP POST para `/tesouraria/checkout/pix/por-referencia/:referenceId/cancelar`.
+   */
+  async cancelarReservaPorReferencia(referenceId: string): Promise<void> {
+    await fetchAPI(
+      `/tesouraria/checkout/pix/por-referencia/${encodeURIComponent(referenceId)}/cancelar`,
+      "POST",
+      { reterReserva: false },
+    );
+  },
+
+  /**
    * Envia requisição para transicionar o checkout Pix para status em análise pela Tesouraria,
    * vinculando o comprovante anexado e garantindo a retenção definitiva da reserva.
    *

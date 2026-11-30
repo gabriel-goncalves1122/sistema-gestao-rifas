@@ -169,7 +169,36 @@ export async function fetchAPI(
       console.log(`[API DEV] ${method} ${url}`);
     }
 
-    const response = await fetch(url, options);
+    const controller =
+      typeof AbortController !== "undefined" ? new AbortController() : null;
+    if (controller) {
+      options.signal = controller.signal;
+    }
+
+    const timeoutId = controller
+      ? window.setTimeout(() => controller.abort(), 25_000)
+      : null;
+
+    let response: Response;
+    try {
+      response = await fetch(url, options);
+    } catch (fetchErr: unknown) {
+      if (
+        fetchErr instanceof Error &&
+        fetchErr.name === "AbortError"
+      ) {
+        const timeoutError: any = new Error(
+          "Tempo limite excedido ao comunicar com o servidor. Verifique sua conexão e tente novamente.",
+        );
+        timeoutError.code = "REQUEST_TIMEOUT";
+        throw timeoutError;
+      }
+      throw fetchErr;
+    } finally {
+      if (timeoutId !== null) {
+        window.clearTimeout(timeoutId);
+      }
+    }
 
     if (responseType === "blob" && response.ok) {
       return response.blob();

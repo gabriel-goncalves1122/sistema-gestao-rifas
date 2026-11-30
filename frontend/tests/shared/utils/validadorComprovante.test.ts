@@ -52,4 +52,35 @@ describe("validadorComprovante (Inspeção Binária)", () => {
     expect(resultado.mimeDetectado).toBe("application/pdf");
     expect(resultado.hashSha256).toBeDefined();
   });
+
+  it("deve resolver MIME canônico pela extensão quando arquivo mobile não trouxer file.type nem magic bytes reconhecidos", async () => {
+    const bytesDesconhecidos = new Uint8Array(150).fill(0x41);
+    const fotoMobile = new File([bytesDesconhecidos], "comprovante_banco.jpg", {
+      type: "",
+    });
+    const pdfMobile = new File([bytesDesconhecidos], "comprovante_banco.pdf", {
+      type: "",
+    });
+
+    const resFoto = await validarArquivoComprovante(fotoMobile);
+    expect(resFoto.valido).toBe(true);
+    expect(resFoto.mimeDetectado).toBe("image/jpeg");
+    expect(resFoto.mimeDetectado).not.toBe("application/octet-stream");
+
+    const resPdf = await validarArquivoComprovante(pdfMobile);
+    expect(resPdf.valido).toBe(true);
+    expect(resPdf.ehPdf).toBe(true);
+    expect(resPdf.mimeDetectado).toBe("application/pdf");
+  });
+
+  it("deve rejeitar arquivo sem magic bytes, sem MIME válido e sem extensão suportada", async () => {
+    const bytesDesconhecidos = new Uint8Array(150).fill(0x41);
+    const arquivoEstranho = new File([bytesDesconhecidos], "arquivo.bin", {
+      type: "application/octet-stream",
+    });
+
+    const resultado = await validarArquivoComprovante(arquivoEstranho);
+    expect(resultado.valido).toBe(false);
+    expect(resultado.erro).toContain("Formato de arquivo não suportado");
+  });
 });

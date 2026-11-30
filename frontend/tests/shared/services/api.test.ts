@@ -70,13 +70,14 @@ describe("Funcao Mestra: fetchAPI", () => {
 
     expect(global.fetch).toHaveBeenCalledWith(
       expect.stringContaining("/teste"),
-      {
+      expect.objectContaining({
         method: "GET",
         cache: "no-store",
         headers: {
           Authorization: "Bearer fake-token-123",
         },
-      },
+        signal: expect.any(AbortSignal),
+      }),
     );
 
     expect(resposta).toEqual({ sucesso: true });
@@ -96,14 +97,15 @@ describe("Funcao Mestra: fetchAPI", () => {
 
     expect(global.fetch).toHaveBeenCalledWith(
       expect.stringContaining("/publico"),
-      {
+      expect.objectContaining({
         method: "POST",
         cache: "no-store",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify(body),
-      },
+        signal: expect.any(AbortSignal),
+      }),
     );
 
     expect(resposta).toEqual({ salvo: true });
@@ -192,5 +194,16 @@ describe("Funcao Mestra: fetchAPI", () => {
     );
 
     expect(resposta).toBe(blob);
+  });
+
+  it("Deve converter AbortError de timeout em erro claro com codigo REQUEST_TIMEOUT", async () => {
+    const abortError = Object.assign(new Error("The operation was aborted"), {
+      name: "AbortError",
+    });
+    (global.fetch as any).mockRejectedValueOnce(abortError);
+
+    await expect(fetchAPI("/lento", "GET", undefined, false)).rejects.toMatchObject({
+      code: "REQUEST_TIMEOUT",
+    });
   });
 });

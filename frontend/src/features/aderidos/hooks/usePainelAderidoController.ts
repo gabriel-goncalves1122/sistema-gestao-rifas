@@ -21,6 +21,7 @@ import {
 } from "../types/painelAderido";
 
 import { aderidoRifaService } from "../services/aderidoRifaService";
+import { checkoutPixService } from "../services/checkoutPixService";
 import { calcularMetricasConsolidadasAderido } from "../utils/calcularMetricasConsolidadasAderido";
 import {
   contarNotificacoesNaoLidas,
@@ -60,6 +61,7 @@ export function usePainelAderidoController() {
   const [visaoAtual, setVisaoAtual] = useState<VisaoPainelAderido>("geral");
   const [filtro, setFiltro] = useState<FiltroRifasAderido>("todas");
   const [exportandoRelatorio, setExportandoRelatorio] = useState(false);
+  const [cancelandoReservaPresa, setCancelandoReservaPresa] = useState(false);
   const [feedbackRelatorio, setFeedbackRelatorio] = useState<{
     open: boolean;
     mensagem: string;
@@ -224,6 +226,43 @@ export function usePainelAderidoController() {
     [dadosPainel.desistirVendaRecusada, dadosPainel.invalidarDadosPainel],
   );
 
+  /**
+   * Cancela uma reserva Pix presa pelo seu `pix_reference_id` diretamente a partir dos detalhes da rifa.
+   *
+   * @param {string} referenceId - Identificador `pix_reference_id` do lote reservado.
+   * @returns {Promise<boolean>} `true` se o lote foi liberado com sucesso; caso contrário `false`.
+   */
+  const cancelarReservaPresa = useCallback(
+    async (referenceId: string): Promise<boolean> => {
+      if (!referenceId || cancelandoReservaPresa) return false;
+
+      setCancelandoReservaPresa(true);
+      try {
+        await checkoutPixService.cancelarReservaPorReferencia(referenceId);
+        await dadosPainel.invalidarDadosPainel();
+        setFeedbackRelatorio({
+          open: true,
+          mensagem: "Reserva cancelada e rifas liberadas com sucesso!",
+          tipo: "success",
+        });
+        return true;
+      } catch (error: unknown) {
+        setFeedbackRelatorio({
+          open: true,
+          mensagem: extrairMensagemErro(
+            error,
+            "Não foi possível cancelar a reserva agora. Tente novamente.",
+          ),
+          tipo: "error",
+        });
+        return false;
+      } finally {
+        setCancelandoReservaPresa(false);
+      }
+    },
+    [cancelandoReservaPresa, dadosPainel.invalidarDadosPainel],
+  );
+
   return {
     carregando: dadosPainel.carregando,
     erroCarregamento: dadosPainel.erroCarregamento,
@@ -251,6 +290,7 @@ export function usePainelAderidoController() {
     rifaParaDetalhes: modais.rifaParaDetalhes,
 
     exportandoRelatorio,
+    cancelandoReservaPresa,
     feedbackRelatorio,
 
     setFiltro,
@@ -268,6 +308,7 @@ export function usePainelAderidoController() {
     finalizarVendaComSucesso,
     corrigirDadosRecusados,
     desistirVendaRecusada,
+    cancelarReservaPresa,
     exportarRelatorioVendas,
     fecharFeedbackRelatorio,
     invalidarDadosPainel: dadosPainel.invalidarDadosPainel,

@@ -56,7 +56,7 @@ describe("Hook: useTesourariaRealtimeSync", () => {
     // Atualização real no documento marcador dispara invalidação com debounce
     act(() => {
       mocks.onSnapshotCallbacks[0]();
-      vi.advanceTimersByTime(350);
+      vi.advanceTimersByTime(1550);
     });
 
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["tesouraria"] });

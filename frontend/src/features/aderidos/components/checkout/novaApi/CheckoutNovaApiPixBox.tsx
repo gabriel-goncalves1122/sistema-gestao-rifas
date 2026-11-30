@@ -15,6 +15,7 @@ import {
 } from "../states/CheckoutPixPaymentControls";
 import {
   CheckoutPixBoxShell,
+  CheckoutPixTerminalNotice,
   obterQrCodeSrc,
 } from "../CheckoutPixBoxShell";
 import { CheckoutComprovanteUpload } from "../CheckoutComprovanteUpload";
@@ -134,6 +135,13 @@ export function CheckoutNovaApiPixBox({
         </Stack> */}
 
         <CheckoutQrCodeDisplay qrCodeSrc={qrCodeSrc} />
+
+        {(pollingStatus === "cancelado" || pollingStatus === "expirado") && (
+          <CheckoutPixTerminalNotice
+            status={pollingStatus}
+            onResetPix={onResetPix}
+          />
+        )}
 
         <CheckoutPixCopiaECola codigo={cobranca?.copiaECola} />
 

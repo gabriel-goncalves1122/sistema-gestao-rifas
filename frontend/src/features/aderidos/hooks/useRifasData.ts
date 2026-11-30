@@ -29,9 +29,40 @@ import {
   filtrarApenasRifasValidas,
 } from "../utils/validadores";
 
-const QUERY_STALE_TIME = 15_000; // Revalida a cada 15s em navegações ou instantaneamente via listener/invalidação
+const QUERY_STALE_TIME = 60_000; // 1 minuto; atualizações em tempo real continuam via onSnapshot
 const QUERY_GC_TIME = 600_000; // 10 minutos
-const REALTIME_DEBOUNCE_MS = 250;
+const REALTIME_DEBOUNCE_MS = 800;
+
+/**
+ * Lê um array armazenado em `localStorage` com proteção contra JSON inválido ou bloqueio de storage.
+ *
+ * @param {string} chave - Chave do registro no `localStorage`.
+ * @returns {T[]} Lista restaurada ou array vazio em caso de falha/corrupção.
+ */
+function lerCacheArraySeguro<T>(chave: string): T[] {
+  try {
+    const bruto = localStorage.getItem(chave);
+    if (!bruto) return [];
+    const parsed = JSON.parse(bruto);
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Persiste dados em `localStorage` ignorando falhas de cota (`QuotaExceededError`) ou modo privado.
+ *
+ * @param {string} chave - Chave de armazenamento.
+ * @param {unknown} valor - Valor serializável em JSON.
+ */
+function salvarCacheSeguro(chave: string, valor: unknown): void {
+  try {
+    localStorage.setItem(chave, JSON.stringify(valor));
+  } catch {
+    // Evita que falhas de QuotaExceededError ou privacidade interrompam queries do painel
+  }
+}
 
 export function useRifasData() {
   const { buscarNotificacoes, marcarNotificacoesLidas } = useNotificacoes();
@@ -56,14 +87,14 @@ export function useRifasData() {
       const dados = await aderidoRifaService.buscarMinhasRifas();
       const validadas = filtrarApenasRifasValidas(dados);
       if (usuarioId) {
-        localStorage.setItem(`rifas_cache_${usuarioId}`, JSON.stringify(validadas));
+        salvarCacheSeguro(`rifas_cache_${usuarioId}`, validadas);
       }
       return validadas;
     },
     enabled: consultasAtivas,
     staleTime: QUERY_STALE_TIME,
     gcTime: QUERY_GC_TIME,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false,
     refetchOnMount: true,
     retry: 1,
   });
@@ -74,12 +105,12 @@ export function useRifasData() {
       const dados = await buscarNotificacoes();
       const validadas = filtrarApenasNotificacoesValidas(dados);
       if (usuarioId) {
-        localStorage.setItem(`notificacoes_cache_${usuarioId}`, JSON.stringify(validadas));
+        salvarCacheSeguro(`notificacoes_cache_${usuarioId}`, validadas);
       }
       return validadas;
     },
     enabled: consultasAtivas,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false,
     refetchOnMount: true,
     staleTime: QUERY_STALE_TIME,
     gcTime: QUERY_GC_TIME,
@@ -89,24 +120,22 @@ export function useRifasData() {
   const minhasRifas = useMemo(() => {
     if (!usuarioId) return [];
     if (rifasQuery.data) return rifasQuery.data;
-    
+
     // Retorna cache inicial rápido (apenas visual) até a query finalizar
-    const cache = localStorage.getItem(`rifas_cache_${usuarioId}`);
-    return cache ? JSON.parse(cache) : [];
+    return lerCacheArraySeguro<RifaAderido>(`rifas_cache_${usuarioId}`);
   }, [rifasQuery.data, usuarioId]);
 
   const notificacoes = useMemo(() => {
     if (!usuarioId) return [];
     if (notificacoesQuery.data) return notificacoesQuery.data;
 
-    const cache = localStorage.getItem(`notificacoes_cache_${usuarioId}`);
-    return cache ? JSON.parse(cache) : [];
+    return lerCacheArraySeguro<NotificacaoAderido>(`notificacoes_cache_${usuarioId}`);
   }, [notificacoesQuery.data, usuarioId]);
 
   const idAderidoRealtime = useMemo(() => {
     const vendedorNaRifa = minhasRifas.find((r) => Boolean(r.vendedor_id))?.vendedor_id;
-    return vendedorNaRifa || usuarioId || null;
-  }, [minhasRifas, usuarioId]);
+    return vendedorNaRifa || null;
+  }, [minhasRifas]);
 
   const timerRealtimeRifasRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const timerRealtimeNotifRef = useRef<ReturnType<typeof setTimeout> | null>(null);

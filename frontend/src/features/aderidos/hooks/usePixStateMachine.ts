@@ -63,6 +63,20 @@ export function usePixStateMachine({
   const isMounted = useRef(true);
   const currentGeracaoId = useRef<string | null>(null);
   const pendingAborts = useRef<Set<string>>(new Set());
+  const ultimoUploadComprovanteRef = useRef<{
+    chave: string;
+    comprovanteUrl: string;
+  } | null>(null);
+  const invalidarDadosPainelRef = useRef(invalidarDadosPainel);
+  const onSuccessRef = useRef(onSuccess);
+
+  useEffect(() => {
+    invalidarDadosPainelRef.current = invalidarDadosPainel;
+  }, [invalidarDadosPainel]);
+
+  useEffect(() => {
+    onSuccessRef.current = onSuccess;
+  }, [onSuccess]);
 
   useEffect(() => {
     isMounted.current = true;
@@ -86,6 +100,7 @@ export function usePixStateMachine({
     setStatus("idle");
     setCancelando(false);
     setEnviandoComprovante(false);
+    ultimoUploadComprovanteRef.current = null;
     checkoutStorage.update({ cobrancaPix: null });
     if (limparSessao) {
       checkoutStorage.update({ sessaoCheckoutId: null });
@@ -100,20 +115,23 @@ export function usePixStateMachine({
     setCobrancaPix((prev) => (prev ? { ...prev, status: "expirado" } : null));
   }, []);
 
+  const aguardandoPagamentoAtivo = status === "aguardando_pagamento";
+  const cobrancaPixId = cobrancaPix?.id ?? null;
+
   /**
-   * Listener em tempo real do Firestore para detectar liquidação da ordem Pix.
+   * Listener em tempo real do Firestore para detectar liquidação ou cancelamento da ordem Pix.
    */
   useEffect(() => {
-    if (!cobrancaPix?.id || status !== "aguardando_pagamento") return;
+    if (!cobrancaPixId || !aguardandoPagamentoAtivo) return;
 
-    const pagamentoRef = doc(db, "pagamentos_pix", cobrancaPix.id);
+    const pagamentoRef = doc(db, "pagamentos_pix", cobrancaPixId);
 
     const unsubscribe = onSnapshot(
       pagamentoRef,
       (docSnap) => {
         if (!isMounted.current) return;
 
-        if (checkoutStorage.get().cobrancaPix?.id !== cobrancaPix.id) {
+        if (checkoutStorage.get().cobrancaPix?.id !== cobrancaPixId) {
           return;
         }
 
@@ -126,11 +144,11 @@ export function usePixStateMachine({
           if (novoStatusLocal === "pago") {
             setStatus("sucesso");
             setCobrancaPix((prev) => (prev ? { ...prev, status: "pago" } : null));
-            invalidarDadosPainel();
+            Promise.resolve(invalidarDadosPainelRef.current?.()).catch(console.warn);
           } else if (novoStatusLocal === "cancelado") {
             setStatus("cancelado");
             setCobrancaPix((prev) => (prev ? { ...prev, status: "cancelado" } : null));
-            invalidarDadosPainel();
+            Promise.resolve(invalidarDadosPainelRef.current?.()).catch(console.warn);
           }
         }
       },
@@ -142,7 +160,7 @@ export function usePixStateMachine({
     return () => {
       unsubscribe();
     };
-  }, [cobrancaPix, status, invalidarDadosPainel]);
+  }, [cobrancaPixId, aguardandoPagamentoAtivo]);
 
   /**
    * Dispara a geração de uma nova cobrança Pix no backend.
@@ -216,32 +234,44 @@ export function usePixStateMachine({
       setErro(null);
 
       try {
-        const comprovanteUrl = await storageService.uploadComprovante(
-          arquivoComprovante,
-          mimeType,
-        );
+        const chaveArquivo = `${cobrancaPix.id}:${arquivoComprovante.name}:${arquivoComprovante.size}:${arquivoComprovante.lastModified}:${hashComprovante || ""}`;
+        let comprovanteUrl =
+          ultimoUploadComprovanteRef.current?.chave === chaveArquivo
+            ? ultimoUploadComprovanteRef.current.comprovanteUrl
+            : "";
+
+        if (!comprovanteUrl) {
+          comprovanteUrl = await storageService.uploadComprovante(
+            arquivoComprovante,
+            mimeType,
+          );
+          ultimoUploadComprovanteRef.current = {
+            chave: chaveArquivo,
+            comprovanteUrl,
+          };
+        }
 
         await checkoutPixService.confirmarEnvioPix(
           cobrancaPix.id,
           comprovanteUrl,
           hashComprovante,
         );
+        ultimoUploadComprovanteRef.current = null;
 
         if (isMounted.current) {
           setStatus("sucesso");
           setCobrancaPix((prev) => (prev ? { ...prev, status: "pago" } : null));
         }
 
-        await invalidarDadosPainel?.();
-        onSuccess?.();
+        try {
+          await invalidarDadosPainelRef.current?.();
+        } catch (errInvalidacao) {
+          console.warn("Falha ao revalidar painel após envio de comprovante:", errInvalidacao);
+        }
+        onSuccessRef.current?.();
       } catch (error: unknown) {
         if (isMounted.current) {
-          setErro(
-            extrairMensagemErro(
-              error,
-              "Falha ao enviar comprovante. Tente novamente.",
-            ),
-          );
+          setErro(obterMensagemErroPix(error));
         }
       } finally {
         if (isMounted.current) {
@@ -249,7 +279,7 @@ export function usePixStateMachine({
         }
       }
     },
-    [cobrancaPix, invalidarDadosPainel, onSuccess],
+    [cobrancaPix],
   );
 
   /**
@@ -297,21 +327,57 @@ export function usePixStateMachine({
 
   /**
    * Libera totalmente a reserva dos bilhetes e encerra a sessão de checkout Pix.
+   * Só apaga o estado local após confirmação do backend (ou se a cobrança já não existir/tiver sido paga),
+   * impedindo que falhas transitórias deixem bilhetes travados sem possibilidade de novo cancelamento.
+   *
+   * @returns {Promise<boolean>} `true` se o cancelamento/liberação foi concluído; `false` se falhou e manteve a sessão ativa.
    */
-  const liberarReservaTotal = useCallback(async () => {
+  const liberarReservaTotal = useCallback(async (): Promise<boolean> => {
     if (cobrancaPix && cobrancaPix.status !== "pago" && status !== "sucesso") {
-      const idParaCancelar = cobrancaPix.id;
-      resetarFluxo(true);
+      setCancelando(true);
       try {
-        await checkoutPixService.cancelarCobrancaPix(idParaCancelar, false);
-      } catch (error) {
-        console.error("Erro ao liberar reserva completa:", error);
+        await checkoutPixService.cancelarCobrancaPix(cobrancaPix.id, false);
+        if (isMounted.current) {
+          resetarFluxo(true);
+        }
+        Promise.resolve(invalidarDadosPainelRef.current?.()).catch(console.warn);
+        return true;
+      } catch (error: unknown) {
+        const mensagemErro = extrairMensagemErro(error, "");
+        const statusHttp =
+          typeof error === "object" && error !== null && "status" in error
+            ? Number((error as { status?: unknown }).status)
+            : undefined;
+
+        const jaFinalizado =
+          statusHttp === 404 ||
+          mensagemErro.includes("PAGAMENTO_NOT_FOUND") ||
+          mensagemErro.includes("PAGAMENTO_JA_APROVADO") ||
+          mensagemErro.includes("STATUS_INVALIDO_CANCELAMENTO");
+
+        if (jaFinalizado) {
+          if (isMounted.current) {
+            resetarFluxo(true);
+          }
+          Promise.resolve(invalidarDadosPainelRef.current?.()).catch(console.warn);
+          return true;
+        }
+
+        if (isMounted.current) {
+          setErro(obterMensagemErroPix(error));
+        }
+        return false;
+      } finally {
+        if (isMounted.current) {
+          setCancelando(false);
+        }
       }
-    } else {
-      resetarFluxo(true);
     }
-    invalidarDadosPainel?.();
-  }, [cobrancaPix, status, resetarFluxo, invalidarDadosPainel]);
+
+    resetarFluxo(true);
+    Promise.resolve(invalidarDadosPainelRef.current?.()).catch(console.warn);
+    return true;
+  }, [cobrancaPix, status, resetarFluxo]);
 
   /**
    * Registra a solicitação de cancelamento da requisição em voo se o modal fechar.

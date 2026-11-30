@@ -73,4 +73,38 @@ describe("Componente <ModalDetalhesRifa />", () => {
     fireEvent.click(screen.getByRole("button", { name: /Corrigir dados/i }));
     expect(mockCorrigir).toHaveBeenCalledWith(rifaComPendencia);
   });
+
+  it("Deve exibir e acionar Cancelar reserva pendente quando bilhete reservado tiver pix_reference_id sem comprovante", () => {
+    const mockCancelarReserva = vi.fn();
+    const rifaReservada = {
+      ...rifa,
+      status: "reservado",
+      status_pagamento_banco: "WAITING",
+      pix_reference_id: "rifas-pix-17GCBTQikjwgszFTWDTz",
+      comprovante_url: null,
+    };
+
+    render(
+      <ModalDetalhesRifa
+        open={true}
+        onClose={vi.fn()}
+        rifa={rifaReservada}
+        onCancelarReserva={mockCancelarReserva}
+      />,
+    );
+
+    const btnCancelar = screen.getByRole("button", {
+      name: /Cancelar reserva pendente/i,
+    });
+    fireEvent.click(btnCancelar);
+
+    expect(mockCancelarReserva).not.toHaveBeenCalled();
+
+    const btnConfirmar = screen.getByRole("button", {
+      name: /Confirmar cancelamento/i,
+    });
+    fireEvent.click(btnConfirmar);
+
+    expect(mockCancelarReserva).toHaveBeenCalledWith(rifaReservada);
+  });
 });

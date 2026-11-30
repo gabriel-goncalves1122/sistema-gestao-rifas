@@ -8,6 +8,7 @@ import {
 } from "@mui/material";
 import { useEffect, useRef, useState } from "react";
 
+import { AppErrorBoundary } from "@/shared/components/AppErrorBoundary";
 import { FeedbackSnackbar } from "@/shared/components/FeedbackSnackbar";
 
 import { CheckoutCancelarReservaDialog } from "./components/checkout/CheckoutCancelarReservaDialog";
@@ -126,14 +127,25 @@ function CheckoutModalContent({
       return;
     }
 
-    liberarReservaTotal().catch(console.error);
-    onClose();
+    if (pollingStatus === "cancelado" || pollingStatus === "expirado" || !cobrancaPix) {
+      resetarFluxoPix(true);
+      onClose();
+      return;
+    }
+
+    void liberarReservaTotal().then((liberado) => {
+      if (liberado) {
+        onClose();
+      }
+    });
   };
 
   const handleConfirmarCancelamento = async () => {
+    const liberado = await liberarReservaTotal();
     setConfirmarCancelamentoOpen(false);
-    await liberarReservaTotal();
-    onClose();
+    if (liberado) {
+      onClose();
+    }
   };
 
   const temMesmasRifasNaCobranca =
@@ -235,7 +247,16 @@ export function CheckoutModal(props: CheckoutModalProps) {
         },
       }}
     >
-      <CheckoutModalContent {...props} />
+      <AppErrorBoundary
+        compacto
+        titulo="Não foi possível exibir o checkout"
+        descricao="Ocorreu uma falha inesperada na janela de pagamento. Você pode tentar novamente ou limpar o estado temporário da venda."
+        onReset={() => {
+          checkoutStorage.clear();
+        }}
+      >
+        <CheckoutModalContent {...props} />
+      </AppErrorBoundary>
     </Dialog>
   );
 }

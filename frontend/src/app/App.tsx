@@ -2,19 +2,21 @@
 // ARQUIVO: App.tsx (Raiz da Aplicação React)
 // ============================================================================
 import { BrowserRouter } from "react-router-dom";
+import { AppErrorBoundary } from "@/shared/components/AppErrorBoundary";
 import { AppRoutes } from "./routes"; // Remova o .tsx do final no import (boa prática)
 
 // ----------------------------------------------------------------------------
 // COMPONENTE PRINCIPAL
 // ----------------------------------------------------------------------------
 // O App é o ponto de entrada de todo o frontend. O seu único papel aqui é
-// abraçar a aplicação com o "BrowserRouter". Ele é o motor que permite trocar
-// de tela alterando a URL do navegador sem precisar recarregar a página (Single Page Application).
+// abraçar a aplicação com o "BrowserRouter" dentro de uma fronteira de erro global.
 function App() {
   return (
-    <BrowserRouter>
-      <AppRoutes />
-    </BrowserRouter>
+    <AppErrorBoundary>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </AppErrorBoundary>
   );
 }
 

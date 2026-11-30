@@ -1,5 +1,6 @@
 import { ref, uploadBytes, getDownloadURL, UploadMetadata } from "firebase/storage";
 import { storage } from "@/shared/config/firebase";
+import { resolverMimeComprovante } from "@/shared/utils/validadorComprovante";
 
 /**
  * Serviço de armazenamento frontend para upload de arquivos diretamente no Firebase Storage usando o SDK Web.
@@ -37,11 +38,21 @@ export const storageService = {
     mimeType?: string,
     pasta = "comprovantes",
   ): Promise<string> {
+    const contentType = resolverMimeComprovante(
+      arquivo.name,
+      mimeType || arquivo.type,
+    );
+
+    if (!contentType) {
+      const erroFormato = new Error("STORAGE_TIPO_ARQUIVO_INVALIDO");
+      throw erroFormato;
+    }
+
     const nomeLimpo = arquivo.name.replace(/[^a-zA-Z0-9._-]/g, "_");
     const storageRef = ref(storage, `${pasta}/${Date.now()}_${nomeLimpo}`);
 
     const metadata: UploadMetadata = {
-      contentType: mimeType || arquivo.type || "application/octet-stream",
+      contentType,
       customMetadata: {
         enviadoEm: new Date().toISOString(),
       },

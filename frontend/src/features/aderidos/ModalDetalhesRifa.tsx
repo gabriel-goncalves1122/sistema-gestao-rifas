@@ -1,7 +1,9 @@
 // ============================================================================
 // ARQUIVO: frontend/src/features/aderidos/ModalDetalhesRifa.tsx
 // ============================================================================
+import { useEffect, useState } from "react";
 import {
+  Alert,
   Box,
   Button,
   Dialog,
@@ -31,6 +33,8 @@ interface ModalDetalhesRifaProps {
   onClose: () => void;
   rifa: RifaAderido | null;
   onCorrigirDados?: (rifa: RifaAderido) => void;
+  onCancelarReserva?: (rifa: RifaAderido) => Promise<void> | void;
+  cancelandoReserva?: boolean;
 }
 
 export function ModalDetalhesRifa({
@@ -38,10 +42,25 @@ export function ModalDetalhesRifa({
   onClose,
   rifa,
   onCorrigirDados,
+  onCancelarReserva,
+  cancelandoReserva = false,
 }: ModalDetalhesRifaProps) {
+  const [confirmandoCancelamento, setConfirmandoCancelamento] = useState(false);
+
+  useEffect(() => {
+    setConfirmandoCancelamento(false);
+  }, [open, rifa?.numero]);
+
   if (!rifa) return null;
 
   const temCorrecaoPendente = rifa.correcao_pendente === true;
+  const podeCancelarReservaPresa =
+    rifa.status === "reservado" &&
+    Boolean(rifa.pix_reference_id) &&
+    !rifa.comprovante_url &&
+    (!rifa.status_pagamento_banco ||
+      ["WAITING", "CRIANDO", "pending"].includes(String(rifa.status_pagamento_banco))) &&
+    Boolean(onCancelarReserva);
 
   return (
     <Dialog
@@ -230,13 +249,65 @@ export function ModalDetalhesRifa({
         </Stack>
       </DialogContent>
 
-      <DialogActions sx={{ px: 3, py: 2.5, bgcolor: "#FFF", borderTop: "1px solid rgba(6, 61, 49, 0.05)" }}>
+      <DialogActions sx={{ px: 3, py: 2.5, bgcolor: "#FFF", borderTop: "1px solid rgba(6, 61, 49, 0.05)", flexDirection: "column", gap: 1 }}>
+        {podeCancelarReservaPresa && !confirmandoCancelamento && (
+          <Button
+            onClick={() => setConfirmandoCancelamento(true)}
+            variant="outlined"
+            color="error"
+            fullWidth
+            size="large"
+            disabled={cancelandoReserva}
+            sx={{
+              borderRadius: 2.5,
+              fontWeight: 800,
+              textTransform: "none",
+            }}
+          >
+            Cancelar reserva pendente
+          </Button>
+        )}
+
+        {podeCancelarReservaPresa && confirmandoCancelamento && (
+          <Alert
+            severity="warning"
+            sx={{ width: "100%", borderRadius: 2, alignItems: "flex-start" }}
+          >
+            <Typography sx={{ fontSize: "0.82rem", fontWeight: 700, mb: 1 }}>
+              Se o comprador já efetuou o Pix, não cancele. Deseja liberar esta reserva?
+            </Typography>
+            <Stack direction="row" spacing={1}>
+              <Button
+                size="small"
+                variant="outlined"
+                onClick={() => setConfirmandoCancelamento(false)}
+                disabled={cancelandoReserva}
+                sx={{ textTransform: "none", fontWeight: 700, borderRadius: 1.5 }}
+              >
+                Voltar
+              </Button>
+              <Button
+                size="small"
+                variant="contained"
+                color="error"
+                onClick={() => onCancelarReserva?.(rifa)}
+                disabled={cancelandoReserva}
+                sx={{ textTransform: "none", fontWeight: 800, borderRadius: 1.5 }}
+              >
+                {cancelandoReserva ? "Cancelando..." : "Confirmar cancelamento"}
+              </Button>
+            </Stack>
+          </Alert>
+        )}
+
         <Button
           onClick={onClose}
           variant="contained"
           fullWidth
           size="large"
+          disabled={cancelandoReserva}
           sx={{
+            ml: "0 !important",
             borderRadius: 2.5,
             fontWeight: 800,
             textTransform: "none",

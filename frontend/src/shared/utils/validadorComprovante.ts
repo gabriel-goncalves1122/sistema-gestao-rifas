@@ -14,6 +14,55 @@ const MAGIC_BYTES = {
 const LIMITE_MAXIMO_BYTES = 10 * 1024 * 1024; // 10 MB
 const LIMITE_MINIMO_BYTES = 100; // 100 bytes
 
+const EXTENSOES_PARA_MIME: Record<string, string> = {
+  ".pdf": "application/pdf",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".heic": "image/heic",
+  ".heif": "image/heif",
+};
+
+/**
+ * Resolve um Content-Type canônico (`image/*` ou `application/pdf`) aceito pelo Firebase Storage,
+ * priorizando assinatura binária, MIME declarado pelo navegador (se válido) e extensão do arquivo.
+ *
+ * Nunca retorna `application/octet-stream`, evitando bloqueios `storage/unauthorized` em mobile.
+ *
+ * @param {string} nomeArquivo - Nome do arquivo selecionado pelo usuário.
+ * @param {string} [mimeNavegador] - Valor bruto de `file.type` informado pelo navegador.
+ * @param {string | null} [mimeMagicBytes] - MIME detectado via inspeção binária de magic bytes.
+ * @returns {string | null} MIME canônico válido ou `null` caso o tipo não seja suportado.
+ */
+export function resolverMimeComprovante(
+  nomeArquivo: string,
+  mimeNavegador?: string | null,
+  mimeMagicBytes?: string | null,
+): string | null {
+  const ehMimeAceito = (mime?: string | null): mime is string => {
+    const normalizado = String(mime || "").trim().toLowerCase();
+    return (
+      normalizado === "application/pdf" || normalizado.startsWith("image/")
+    );
+  };
+
+  if (ehMimeAceito(mimeMagicBytes)) {
+    return mimeMagicBytes.trim().toLowerCase();
+  }
+
+  if (ehMimeAceito(mimeNavegador)) {
+    return mimeNavegador.trim().toLowerCase();
+  }
+
+  const nomeLower = String(nomeArquivo || "").trim().toLowerCase();
+  const extensaoEncontrada = Object.keys(EXTENSOES_PARA_MIME).find((ext) =>
+    nomeLower.endsWith(ext),
+  );
+
+  return extensaoEncontrada ? EXTENSOES_PARA_MIME[extensaoEncontrada] : null;
+}
+
 /**
  * Resultado da validação e inspeção binária do arquivo de comprovante.
  */
@@ -133,36 +182,28 @@ export async function validarArquivoComprovante(
   try {
     const sliceHeader = await arquivo.slice(0, 16).arrayBuffer();
     const bytesHeader = new Uint8Array(sliceHeader);
-    const mimeDetectado = detectarMimePorMagicBytes(bytesHeader);
+    const mimePorMagic = detectarMimePorMagicBytes(bytesHeader);
+    const mimeResolvido = resolverMimeComprovante(
+      arquivo.name,
+      arquivo.type,
+      mimePorMagic,
+    );
 
-    // Se os magic bytes não baterem com formato aceito
-    if (!mimeDetectado) {
-      // Tolera se a extensão informada for aceita, mas avisa sobre formato desconhecido
-      const nomeLower = arquivo.name.toLowerCase();
-      const extensaoAceita =
-        nomeLower.endsWith(".pdf") ||
-        nomeLower.endsWith(".png") ||
-        nomeLower.endsWith(".jpg") ||
-        nomeLower.endsWith(".jpeg") ||
-        nomeLower.endsWith(".webp") ||
-        nomeLower.endsWith(".heic");
-
-      if (!extensaoAceita) {
-        return {
-          valido: false,
-          erro: "Formato de arquivo não suportado. Por favor, envie um comprovante em PDF ou Imagem (PNG, JPG, JPEG, WEBP).",
-        };
-      }
+    if (!mimeResolvido) {
+      return {
+        valido: false,
+        erro: "Formato de arquivo não suportado. Por favor, envie um comprovante em PDF ou Imagem (PNG, JPG, JPEG, WEBP, HEIC).",
+      };
     }
 
     // Lê o arquivo inteiro para calcular o hash SHA-256
     const bufferInteiro = await arquivo.arrayBuffer();
     const hashSha256 = await calcularSha256Buffer(bufferInteiro);
-    const ehPdf = mimeDetectado === "application/pdf" || arquivo.name.toLowerCase().endsWith(".pdf");
+    const ehPdf = mimeResolvido === "application/pdf";
 
     return {
       valido: true,
-      mimeDetectado: mimeDetectado || arquivo.type || "application/octet-stream",
+      mimeDetectado: mimeResolvido,
       hashSha256,
       ehPdf,
     };

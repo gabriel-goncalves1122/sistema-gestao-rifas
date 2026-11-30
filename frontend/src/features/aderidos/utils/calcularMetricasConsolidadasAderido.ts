@@ -61,9 +61,10 @@ export function calcularMetricasConsolidadasAderido(
       rifa.status === "recusado" || rifa.correcao_pendente === true;
 
     if (precisaCorrecao) {
-      const dataBase = rifa.data_reserva
-        ? rifa.data_reserva.split("T")[0]
-        : "sem-data";
+      const dataBase =
+        typeof rifa.data_reserva === "string" && rifa.data_reserva
+          ? rifa.data_reserva.split("T")[0]
+          : "sem-data";
 
       let chaveTransacao = "";
       if (rifa.pix_order_id) {

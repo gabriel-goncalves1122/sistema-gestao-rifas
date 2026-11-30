@@ -33,6 +33,8 @@ export interface RifaAderido {
   comprovante_url?: string | null;
   motivo_recusa?: string | null;
   pix_order_id?: string | null;
+  pix_reference_id?: string | null;
+  status_pagamento_banco?: string | null;
   comprador_id?: string | null;
 }
 

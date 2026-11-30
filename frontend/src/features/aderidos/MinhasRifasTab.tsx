@@ -76,7 +76,7 @@ export function MinhasRifasTab() {
           }}
           onSuccess={painel.finalizarVendaComSucesso}
           numerosRifas={painel.selecionadas}
-          invalidarDadosPainel={painel.invalidarRifas}
+          invalidarDadosPainel={painel.invalidarDadosPainel}
         />
 
         <NotificacoesSidebar
@@ -96,6 +96,14 @@ export function MinhasRifasTab() {
           open={Boolean(painel.rifaParaDetalhes)}
           onClose={() => painel.setRifaParaDetalhes(null)}
           rifa={painel.rifaParaDetalhes}
+          cancelandoReserva={painel.cancelandoReservaPresa}
+          onCancelarReserva={async (rifa) => {
+            if (!rifa.pix_reference_id) return;
+            const cancelada = await painel.cancelarReservaPresa(rifa.pix_reference_id);
+            if (cancelada) {
+              painel.setRifaParaDetalhes(null);
+            }
+          }}
           onCorrigirDados={(rifa) => {
             painel.setRifaParaDetalhes(null);
             const grupo = painel.gruposRecusados.find((g) =>

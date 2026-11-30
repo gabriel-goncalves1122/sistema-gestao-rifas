@@ -295,11 +295,25 @@ describe("Hook: useRifasData", () => {
     await act(async () => {
       mocks.snapshotCallbacks[0]();
       mocks.snapshotCallbacks[0]();
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      await new Promise((resolve) => setTimeout(resolve, 900));
     });
 
     await waitFor(() => {
       expect(result.current.minhasRifas[0]?.status).toBe("pago");
+    });
+  });
+
+  it("Deve tolerar cache corrompido no localStorage sem quebrar o painel", async () => {
+    localStorage.setItem("rifas_cache_USER_001", "{json-corrompido");
+    localStorage.setItem("notificacoes_cache_USER_001", "{\"nao\":\"array\"}");
+
+    const { result } = renderHook(() => useRifasData(), {
+      wrapper: criarWrapper(),
+    });
+
+    await waitFor(() => {
+      expect(result.current.minhasRifas).toHaveLength(1);
+      expect(result.current.notificacoes).toHaveLength(1);
     });
   });
 });
