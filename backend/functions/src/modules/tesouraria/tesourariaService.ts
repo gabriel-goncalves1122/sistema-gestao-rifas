@@ -15,12 +15,13 @@ export class TesourariaService {
   }
 
   /**
-   * Recupera o histórico detalhado de todas as compras de rifas registradas no sistema.
+   * Recupera o histórico detalhado das compras de rifas registradas no sistema.
    *
+   * @param {{ statusFiltro?: "pago" }} [opcoes] - Filtro opcional para retornar apenas compras pagas.
    * @returns {Promise<any[]>} Lista detalhada das compras com dados do comprador e vendedor.
    */
-  static async obterHistoricoDetalhado() {
-    return TesourariaRelatorioService.obterHistoricoDetalhado();
+  static async obterHistoricoDetalhado(opcoes?: { statusFiltro?: "pago" }) {
+    return TesourariaRelatorioService.obterHistoricoDetalhado(opcoes);
   }
 
   /**

@@ -42,6 +42,21 @@ describe("Controller Tesouraria: obterHistoricoTesouraria", () => {
     expect(res.json).toHaveBeenCalledWith({ historico });
   });
 
+  it("Deve repassar statusFiltro='pago' quando ?status=pago for informado", async () => {
+    const historico = [{ numero_rifa: "001", status: "pago" }];
+    req.query = { status: "pago" };
+
+    mockObterHistoricoDetalhado.mockResolvedValueOnce(historico);
+
+    await obterHistoricoTesouraria(req as AuthRequest, res as Response);
+
+    expect(mockObterHistoricoDetalhado).toHaveBeenCalledWith({
+      statusFiltro: "pago",
+    });
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith({ historico });
+  });
+
   it("Deve retornar 500 quando o service falhar", async () => {
     mockObterHistoricoDetalhado.mockRejectedValueOnce(
       new Error("Falha inesperada"),

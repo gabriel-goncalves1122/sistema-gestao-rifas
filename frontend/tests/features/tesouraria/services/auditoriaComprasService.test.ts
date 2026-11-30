@@ -18,7 +18,7 @@ describe("Service: auditoriaComprasService", () => {
 
     const resultado = await auditoriaComprasService.buscarHistoricoDetalhado();
 
-    expect(fetchAPI).toHaveBeenCalledWith("/tesouraria/historico");
+    expect(fetchAPI).toHaveBeenCalledWith("/tesouraria/historico?status=pago");
     expect(resultado).toEqual(historico);
   });
 

@@ -331,4 +331,36 @@ describe("Service: TesourariaRelatorioService", () => {
       expect(mockBatchUpdate).not.toHaveBeenCalled();
     });
   });
+
+  describe("obterHistoricoDetalhado", () => {
+    it("Deve filtrar status == 'pago' e deduplicar chamadas concorrentes via single-flight", async () => {
+      mockBilhetesGet.mockResolvedValueOnce({
+        docs: [
+          {
+            id: "001",
+            data: () => ({
+              status: "pago",
+              comprador_id: "COMP_1",
+              comprador_nome: "Ana",
+              vendedor_id: "V1",
+              vendedor_nome: "Vendedor Um",
+              vendedor_cpf: "12345678909",
+              data_reserva: "2026-01-01T10:00:00.000Z",
+              data_pagamento: "2026-01-01T10:05:00.000Z",
+            }),
+          },
+        ],
+      });
+
+      const [histA, histB] = await Promise.all([
+        TesourariaRelatorioService.obterHistoricoDetalhado({ statusFiltro: "pago" }),
+        TesourariaRelatorioService.obterHistoricoDetalhado({ statusFiltro: "pago" }),
+      ]);
+
+      expect(mockBilhetesWhere).toHaveBeenCalledWith("status", "==", "pago");
+      expect(mockBilhetesGet).toHaveBeenCalledTimes(1);
+      expect(histA).toHaveLength(1);
+      expect(histB).toHaveLength(1);
+    });
+  });
 });

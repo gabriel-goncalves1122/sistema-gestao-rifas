@@ -66,7 +66,7 @@ describe("Service: desempenhoService", () => {
 
     const resultado = await desempenhoService.buscarHistoricoDetalhado();
 
-    expect(fetchAPI).toHaveBeenCalledWith("/tesouraria/historico");
+    expect(fetchAPI).toHaveBeenCalledWith("/tesouraria/historico?status=pago");
     expect(resultado).toEqual(historico);
   });
 

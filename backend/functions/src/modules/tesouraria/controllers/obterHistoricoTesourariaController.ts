@@ -7,11 +7,17 @@ import { AuthRequest } from "../../../shared/middlewares/authMiddleware";
 import { TesourariaService } from "../tesourariaService";
 
 export async function obterHistoricoTesouraria(
-  _req: AuthRequest,
+  req: AuthRequest,
   res: Response,
 ) {
   try {
-    const historico = await TesourariaService.obterHistoricoDetalhado();
+    const statusQuery = String(req.query?.status || "")
+      .trim()
+      .toLowerCase();
+    const historico =
+      statusQuery === "pago"
+        ? await TesourariaService.obterHistoricoDetalhado({ statusFiltro: "pago" })
+        : await TesourariaService.obterHistoricoDetalhado();
 
     return res.status(200).json({ historico });
   } catch (error) {

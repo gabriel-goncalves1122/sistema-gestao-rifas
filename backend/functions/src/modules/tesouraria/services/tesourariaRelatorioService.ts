@@ -37,6 +37,7 @@ import { PixTransacoesService } from "./pixTransacoesService";
 const VALOR_RIFA = 10;
 
 let promessaRelatorioEmAndamento: Promise<RelatorioTesourariaResponse> | null = null;
+const promessasHistoricoEmAndamento = new Map<string, Promise<TransacaoTesouraria[]>>();
 
 interface TotaisGlobaisRelatorio {
   rifasPagasPix: number;
@@ -54,6 +55,8 @@ export class TesourariaRelatorioService {
    */
   static limparCacheRelatorio(): void {
     promessaRelatorioEmAndamento = null;
+    promessasHistoricoEmAndamento.clear();
+    TesourariaRelatorioRepository.limparCacheVendedoresHistorico();
   }
 
   /**
@@ -109,14 +112,31 @@ export class TesourariaRelatorioService {
   /**
    * Obtém o histórico detalhado e unificado de todas as compras (Pix e Comprovantes),
    * agrupando bilhetes da mesma negociação, saneando datas ausentes e enriquecendo dados do vendedor.
+   * Utiliza deduplicação in-flight (single-flight) por filtro sem reter dados obsoletos.
    *
+   * @param {{ statusFiltro?: "pago" }} [opcoes] - Filtro opcional para retornar apenas compras pagas.
    * @returns {Promise<TransacaoTesouraria[]>} Lista de compras ordenada pela data mais recente.
    */
-  static async obterHistoricoDetalhado(): Promise<TransacaoTesouraria[]> {
-    const { bilhetesDocs, mapaVendedores } =
-      await TesourariaRelatorioRepository.carregarHistoricoComVendedores();
+  static async obterHistoricoDetalhado(opcoes?: {
+    statusFiltro?: "pago";
+  }): Promise<TransacaoTesouraria[]> {
+    const chave = opcoes?.statusFiltro === "pago" ? "pago" : "todos";
+    const emAndamento = promessasHistoricoEmAndamento.get(chave);
+    if (emAndamento) {
+      return emAndamento;
+    }
 
-    return agruparHistoricoTesouraria(bilhetesDocs, mapaVendedores);
+    const promessa = (async () => {
+      const { bilhetesDocs, mapaVendedores } =
+        await TesourariaRelatorioRepository.carregarHistoricoComVendedores(opcoes);
+
+      return agruparHistoricoTesouraria(bilhetesDocs, mapaVendedores);
+    })().finally(() => {
+      promessasHistoricoEmAndamento.delete(chave);
+    });
+
+    promessasHistoricoEmAndamento.set(chave, promessa);
+    return promessa;
   }
 
   /**

@@ -25,7 +25,7 @@ export const desempenhoService = {
   },
 
   async buscarHistoricoDetalhado() {
-    const resposta = await fetchAPI("/tesouraria/historico");
+    const resposta = await fetchAPI("/tesouraria/historico?status=pago");
 
     return normalizarHistorico(resposta);
   },

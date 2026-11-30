@@ -29,11 +29,48 @@ const CAMPOS_PROJECAO_USUARIO_RELATORIO = [
   "meta",
 ] as const;
 
+const CAMPOS_PROJECAO_BILHETE_HISTORICO = [
+  "status",
+  "pix_order_id",
+  "pix_reference_id",
+  "provedor_pagamento",
+  "comprovante_url",
+  "comprador_id",
+  "comprador_nome",
+  "comprador_email",
+  "comprador_telefone",
+  "vendedor_id",
+  "vendedor_nome",
+  "vendedor_cpf",
+  "data_reserva",
+  "data_pagamento",
+  "data_expiracao",
+  "status_pagamento_banco",
+  "status_validacao",
+  "valor_bruto",
+  "valor_pago",
+  "motivo_recusa",
+  "correcao_pendente",
+] as const;
+
+const CACHE_VENDEDORES_HISTORICO_TTL_MS = 5 * 60 * 1000;
+let cacheMapaVendedoresHistorico: {
+  mapa: MapaVendedores;
+  expiraEm: number;
+} | null = null;
+
 /**
  * Repositório Firestore dedicado às consultas de relatório/histórico da Tesouraria
  * e à atualização transacional de dados cadastrais do comprador e seus bilhetes.
  */
 export class TesourariaRelatorioRepository {
+  /**
+   * Limpa o cache em memória do mapa de vendedores utilizado no histórico.
+   */
+  static limparCacheVendedoresHistorico(): void {
+    cacheMapaVendedoresHistorico = null;
+  }
+
   /**
    * Carrega simultaneamente a coleção de usuários e todos os bilhetes ativos em venda/pagos.
    */
@@ -60,17 +97,23 @@ export class TesourariaRelatorioRepository {
   }
 
   /**
-   * Carrega todos os bilhetes negociados (inclusive recusados) e, apenas quando necessário,
-   * o mapa de vendedores para enriquecimento de CPF e nome ausentes.
+   * Carrega os bilhetes negociados (ou apenas `"pago"` quando filtrado) com projeção enxuta sem `analise_ocr`
+   * e, apenas quando necessário, o mapa de vendedores (com cache de 5 minutos) para enriquecimento.
+   *
+   * @param {{ statusFiltro?: "pago" }} [opcoes] - Filtro opcional de status no servidor.
    */
-  static async carregarHistoricoComVendedores() {
+  static async carregarHistoricoComVendedores(opcoes?: { statusFiltro?: "pago" }) {
     const db = admin.firestore();
+    const consultaBase =
+      opcoes?.statusFiltro === "pago"
+        ? db.collection("bilhetes").where("status", "==", "pago")
+        : db
+            .collection("bilhetes")
+            .where("status", "in", ["pago", "pendente", "reservado", "recusado"]);
+
     const bilhetesQuery = aplicarSelectSeguro(
-      db
-        .collection("bilhetes")
-        .where("status", "in", ["pago", "pendente", "reservado", "recusado"])
-        .limit(5000),
-      CAMPOS_PROJECAO_BILHETE_TESOURARIA,
+      consultaBase.limit(5000),
+      CAMPOS_PROJECAO_BILHETE_HISTORICO,
     );
 
     const bilhetesSnap = await bilhetesQuery.get();
@@ -85,14 +128,23 @@ export class TesourariaRelatorioRepository {
 
     let mapaVendedores: MapaVendedores | null = null;
     if (precisaEnriquecerVendedor) {
-      const usuariosQuery = aplicarSelectSeguro(
-        db.collection("usuarios"),
-        CAMPOS_PROJECAO_USUARIO_RELATORIO,
-      );
-      const usuariosSnap = await usuariosQuery.get();
-      const usuariosDocs = extrairDocsSnapshot<Partial<Usuario>>(usuariosSnap);
-      if (usuariosDocs.length > 0) {
-        mapaVendedores = criarMapaVendedores(usuariosDocs);
+      const agora = Date.now();
+      if (cacheMapaVendedoresHistorico && cacheMapaVendedoresHistorico.expiraEm > agora) {
+        mapaVendedores = cacheMapaVendedoresHistorico.mapa;
+      } else {
+        const usuariosQuery = aplicarSelectSeguro(
+          db.collection("usuarios"),
+          CAMPOS_PROJECAO_USUARIO_RELATORIO,
+        );
+        const usuariosSnap = await usuariosQuery.get();
+        const usuariosDocs = extrairDocsSnapshot<Partial<Usuario>>(usuariosSnap);
+        if (usuariosDocs.length > 0) {
+          mapaVendedores = criarMapaVendedores(usuariosDocs);
+          cacheMapaVendedoresHistorico = {
+            mapa: mapaVendedores,
+            expiraEm: Date.now() + CACHE_VENDEDORES_HISTORICO_TTL_MS,
+          };
+        }
       }
     }
 
