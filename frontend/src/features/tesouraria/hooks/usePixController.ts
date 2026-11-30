@@ -46,7 +46,9 @@ export function usePixController({
 
   const conciliacao = useConciliacaoExtrato(carregarDados);
 
-  const { aderidos, relatorio } = useRelatorioTesouraria();
+  const { aderidos, relatorio } = useRelatorioTesouraria({
+    enabled: abaAtual === "aderidos",
+  });
   const aderidosServidor =
     aderidos && aderidos.length > 0
       ? aderidos

@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { invalidarCachesTesourariaEAderido } from "@/shared/utils/cacheInvalidation";
+
 import {
   montarDadosDesempenho,
   RESUMO_GERAL_DESEMPENHO_VAZIO,
@@ -38,8 +40,9 @@ export function useDesempenhoController(): UseDesempenhoControllerRetorno {
     queryFn: async () => {
       return await desempenhoService.buscarRelatorio();
     },
-    staleTime: 180_000,
-    refetchOnMount: false,
+    staleTime: 0,
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
   });
 
   const {
@@ -51,8 +54,9 @@ export function useDesempenhoController(): UseDesempenhoControllerRetorno {
     queryFn: async () => {
       return await desempenhoService.buscarHistoricoDetalhado();
     },
-    staleTime: 180_000,
-    refetchOnMount: false,
+    staleTime: 0,
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
   });
 
   const carregando = carregandoRelatorio || carregandoHistorico;
@@ -70,12 +74,7 @@ export function useDesempenhoController(): UseDesempenhoControllerRetorno {
   const aderidos = relatorioData?.aderidos || [];
 
   const carregarDados = useCallback(async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["tesouraria", "relatorio"] }),
-      queryClient.invalidateQueries({
-        queryKey: ["tesouraria", "auditoria-historico"],
-      }),
-    ]);
+    await invalidarCachesTesourariaEAderido(queryClient);
   }, [queryClient]);
 
   const dados = useMemo(

@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { baixarCsv } from "@/shared/utils/arquivosBrowser";
+import { invalidarCachesTesourariaEAderido } from "@/shared/utils/cacheInvalidation";
 import { normalizarTexto } from "@/shared/utils/formatadores";
 import { TransacaoTesouraria } from "../types/auditoriaCompras";
 import {
@@ -39,8 +40,9 @@ export function useAuditoriaComprasController() {
         return [];
       }
     },
-    staleTime: 180_000,
-    refetchOnMount: false,
+    staleTime: 0,
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
   });
 
   // Modals state
@@ -53,14 +55,7 @@ export function useAuditoriaComprasController() {
   const [comprovanteUrl, setComprovanteUrl] = useState<string | null>(null);
 
   const carregarHistorico = useCallback(async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: ["tesouraria", "auditoria-historico"],
-      }),
-      queryClient.invalidateQueries({
-        queryKey: ["tesouraria", "relatorio"],
-      }),
-    ]);
+    await invalidarCachesTesourariaEAderido(queryClient);
   }, [queryClient]);
 
   // A tela de Auditoria exibe exclusivamente compras pagas

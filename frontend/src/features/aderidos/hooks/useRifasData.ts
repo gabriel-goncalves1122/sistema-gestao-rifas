@@ -8,11 +8,14 @@
 // Usa TanStack Query para cache, revalidacao e optimistic updates.
 // Centraliza a logica de fetching, invalidacao e correcao de dados recusados.
 // ============================================================================
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { collection, onSnapshot, query, where } from "firebase/firestore";
 
+import { db } from "@/shared/config/firebase";
 import { useAuthController } from "@/features/auth/hooks/useAuthController";
 import { useNotificacoes } from "@/shared/hooks/useNotificacoes";
+import { invalidarCachesTesourariaEAderido } from "@/shared/utils/cacheInvalidation";
 
 import { aderidoRifaService } from "../services/aderidoRifaService";
 import {
@@ -26,8 +29,9 @@ import {
   filtrarApenasRifasValidas,
 } from "../utils/validadores";
 
-const QUERY_STALE_TIME = 180_000; // 3 minutos
+const QUERY_STALE_TIME = 15_000; // Revalida a cada 15s em navegações ou instantaneamente via listener/invalidação
 const QUERY_GC_TIME = 600_000; // 10 minutos
+const REALTIME_DEBOUNCE_MS = 250;
 
 export function useRifasData() {
   const { buscarNotificacoes, marcarNotificacoesLidas } = useNotificacoes();
@@ -59,8 +63,8 @@ export function useRifasData() {
     enabled: consultasAtivas,
     staleTime: QUERY_STALE_TIME,
     gcTime: QUERY_GC_TIME,
-    refetchOnWindowFocus: false,
-    refetchOnMount: false,
+    refetchOnWindowFocus: true,
+    refetchOnMount: true,
     retry: 1,
   });
 
@@ -75,8 +79,8 @@ export function useRifasData() {
       return validadas;
     },
     enabled: consultasAtivas,
-    refetchOnWindowFocus: false,
-    refetchOnMount: false,
+    refetchOnWindowFocus: true,
+    refetchOnMount: true,
     staleTime: QUERY_STALE_TIME,
     gcTime: QUERY_GC_TIME,
     retry: 1,
@@ -99,6 +103,86 @@ export function useRifasData() {
     return cache ? JSON.parse(cache) : [];
   }, [notificacoesQuery.data, usuarioId]);
 
+  const idAderidoRealtime = useMemo(() => {
+    const vendedorNaRifa = minhasRifas.find((r) => Boolean(r.vendedor_id))?.vendedor_id;
+    return vendedorNaRifa || usuarioId || null;
+  }, [minhasRifas, usuarioId]);
+
+  const timerRealtimeRifasRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const timerRealtimeNotifRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!consultasAtivas || !idAderidoRealtime) return;
+
+    let primeiroSnapshotRifas = true;
+    let primeiroSnapshotNotif = true;
+    let unsubRifas: (() => void) | undefined;
+    let unsubNotif: (() => void) | undefined;
+
+    try {
+      const bilhetesQuery = query(
+        collection(db, "bilhetes"),
+        where("vendedor_id", "==", idAderidoRealtime),
+      );
+      unsubRifas = onSnapshot(
+        bilhetesQuery,
+        () => {
+          if (primeiroSnapshotRifas) {
+            primeiroSnapshotRifas = false;
+            return;
+          }
+          if (timerRealtimeRifasRef.current) {
+            clearTimeout(timerRealtimeRifasRef.current);
+          }
+          timerRealtimeRifasRef.current = setTimeout(() => {
+            void queryClient.invalidateQueries({ queryKey: rifasQueryKey });
+          }, REALTIME_DEBOUNCE_MS);
+        },
+        (erro) => {
+          console.warn("[useRifasData] Erro no listener de bilhetes:", erro);
+        },
+      );
+
+      const notifQuery = query(
+        collection(db, "notificacoes"),
+        where("vendedor_id", "==", idAderidoRealtime),
+      );
+      unsubNotif = onSnapshot(
+        notifQuery,
+        () => {
+          if (primeiroSnapshotNotif) {
+            primeiroSnapshotNotif = false;
+            return;
+          }
+          if (timerRealtimeNotifRef.current) {
+            clearTimeout(timerRealtimeNotifRef.current);
+          }
+          timerRealtimeNotifRef.current = setTimeout(() => {
+            void queryClient.invalidateQueries({ queryKey: notificacoesQueryKey });
+          }, REALTIME_DEBOUNCE_MS);
+        },
+        (erro) => {
+          console.warn("[useRifasData] Erro no listener de notificações:", erro);
+        },
+      );
+    } catch (erro) {
+      console.warn("[useRifasData] Listeners em tempo real indisponíveis:", erro);
+    }
+
+    return () => {
+      if (timerRealtimeRifasRef.current) {
+        clearTimeout(timerRealtimeRifasRef.current);
+        timerRealtimeRifasRef.current = null;
+      }
+      if (timerRealtimeNotifRef.current) {
+        clearTimeout(timerRealtimeNotifRef.current);
+        timerRealtimeNotifRef.current = null;
+      }
+      if (typeof unsubRifas === "function") unsubRifas();
+      if (typeof unsubNotif === "function") unsubNotif();
+    };
+  }, [consultasAtivas, idAderidoRealtime, notificacoesQueryKey, queryClient, rifasQueryKey]);
+
   const invalidarRifas = useCallback(async () => {
     if (!usuarioId) return;
     await queryClient.invalidateQueries({ queryKey: rifasQueryKey });
@@ -110,8 +194,8 @@ export function useRifasData() {
   }, [notificacoesQueryKey, queryClient, usuarioId]);
 
   const invalidarDadosPainel = useCallback(async () => {
-    await Promise.all([invalidarRifas(), invalidarNotificacoes()]);
-  }, [invalidarNotificacoes, invalidarRifas]);
+    await invalidarCachesTesourariaEAderido(queryClient);
+  }, [queryClient]);
 
   // ------------------------------------------------------------------
   // Marca notificacoes como lidas (otimista)

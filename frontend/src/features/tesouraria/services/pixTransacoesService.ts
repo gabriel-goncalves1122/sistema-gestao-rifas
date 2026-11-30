@@ -93,6 +93,26 @@ function normalizarResumo(resposta: unknown): PixTransacoesResumo {
 }
 
 export const pixTransacoesService = {
+  async buscarPainelPix(): Promise<{
+    transacoes: PixTransacao[];
+    resumo: PixTransacoesResumo | null;
+  }> {
+    const resposta = await fetchAPI(
+      "/tesouraria/transacoes-bancarias?incluirResumo=1",
+    );
+
+    const possuiResumo =
+      Boolean(resposta) &&
+      typeof resposta === "object" &&
+      "resumo" in (resposta as Record<string, unknown>) &&
+      Boolean((resposta as Record<string, unknown>).resumo);
+
+    return {
+      transacoes: normalizarTransacoes(resposta),
+      resumo: possuiResumo ? normalizarResumo(resposta) : null,
+    };
+  },
+
   async buscarTransacoes() {
     const resposta = await fetchAPI("/tesouraria/transacoes-bancarias");
 

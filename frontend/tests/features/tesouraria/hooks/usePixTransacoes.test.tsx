@@ -111,6 +111,28 @@ describe("Hook: usePixTransacoes", () => {
     expect(result.current.resumo).toEqual(resumoApi);
   });
 
+  it("Deve usar buscarPainelPix em chamada única quando disponível sem waterfall", async () => {
+    const transacoes = [criarTransacao({ id: "tx_painel", valorPago: 30 })];
+    (pixTransacoesService as any).buscarPainelPix = vi
+      .fn()
+      .mockResolvedValueOnce({ transacoes, resumo: resumoApi });
+
+    const { result } = renderHook(() => usePixTransacoes(), {
+      wrapper: criarWrapper(),
+    });
+
+    await waitFor(() => {
+      expect(result.current.carregando).toBe(false);
+    });
+
+    expect((pixTransacoesService as any).buscarPainelPix).toHaveBeenCalledTimes(1);
+    expect(pixTransacoesService.buscarTransacoes).not.toHaveBeenCalled();
+    expect(pixTransacoesService.buscarResumo).not.toHaveBeenCalled();
+    expect(result.current.transacoes).toEqual(transacoes);
+    expect(result.current.resumo).toEqual(resumoApi);
+    delete (pixTransacoesService as any).buscarPainelPix;
+  });
+
   it("Deve calcular resumo local quando o resumo da API falhar", async () => {
     const transacoes = [
       criarTransacao({ id: "tx_paga", valorPago: 50, valorBruto: 50 }),
@@ -261,5 +283,33 @@ describe("Hook: usePixTransacoes", () => {
     expect(result.current.transacoesFiltradas).toEqual([]);
     // O resumo vazio ou local
     expect(result.current.resumo.totalRecebido).toBe(0);
+  });
+
+  it("Deve invalidar todos os caches de tesouraria e aderidos após aceitar uma transação", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+
+    vi.mocked(pixTransacoesService.buscarTransacoes).mockResolvedValueOnce([
+      criarTransacao({ id: "tx_aceitar", statusValidacao: "pendente" }),
+    ]);
+    vi.mocked(pixTransacoesService.buscarResumo).mockResolvedValueOnce(resumoApi);
+
+    const { result } = renderHook(() => usePixTransacoes(), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current.carregando).toBe(false);
+    });
+
+    await act(async () => {
+      await result.current.aceitarTransacao("tx_aceitar");
+    });
+
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["tesouraria"] });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["aderidos"] });
   });
 });

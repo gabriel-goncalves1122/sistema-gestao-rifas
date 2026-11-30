@@ -19,6 +19,7 @@ import { DashboardSidebar } from "@/shared/components/DashboardSidebar";
 import { DashboardHeader } from "@/views/components/dashboard/DashboardHeader";
 import { checkoutStorage } from "@/features/aderidos/utils/checkoutStorage";
 import { cancelarCheckoutPendente } from "@/features/aderidos/utils/cancelarCheckoutPendente";
+import { useTesourariaRealtimeSync } from "@/features/tesouraria/hooks/useTesourariaRealtimeSync";
 import { useDashboardPrefetch } from "@/views/hooks/useDashboardPrefetch";
 
 export type Contexto = "aderido" | "tesouraria" | "secretaria";
@@ -85,6 +86,12 @@ export function DashboardPage() {
     hasTesourariaAccess,
     hasSecretariaAccess,
   });
+
+  useTesourariaRealtimeSync(
+    Boolean(usuarioAtual?.uid) &&
+      contextoAtual === "tesouraria" &&
+      hasTesourariaAccess,
+  );
 
   const limiteAbasPorContexto: Record<Contexto, number> = {
     aderido: 1,

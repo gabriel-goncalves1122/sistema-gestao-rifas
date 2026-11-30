@@ -42,6 +42,17 @@ vi.mock("@/features/auth/hooks/useAuthController", () => ({
   }),
 }));
 
+vi.mock("@/shared/config/firebase", () => ({
+  db: {},
+}));
+
+vi.mock("firebase/firestore", () => ({
+  collection: vi.fn(),
+  where: vi.fn(),
+  query: vi.fn(),
+  onSnapshot: vi.fn(() => () => {}),
+}));
+
 import { usePainelAderidoController } from "@/features/aderidos/hooks/usePainelAderidoController";
 
 const rifasMock = [

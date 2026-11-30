@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { usePixController } from "@/features/tesouraria/hooks/usePixController";
 import { usePixTransacoes } from "@/features/tesouraria/hooks/usePixTransacoes";
+import { useRelatorioTesouraria } from "@/features/tesouraria/hooks/useRelatorioTesouraria";
 import { RESUMO_PIX_TRANSACOES_VAZIO } from "@/features/tesouraria/utils/pixTransacoesMetricasUtils";
 
 vi.mock("@/features/tesouraria/hooks/usePixTransacoes", () => ({
@@ -60,6 +61,21 @@ describe("Hook-controller: usePixController", () => {
     result.current.onSincronizar();
 
     expect(sincronizarBanco).toHaveBeenCalledTimes(1);
+  });
+
+  it("Deve manter relatório desativado na aba inicial e ativar somente ao abrir a aba aderidos", () => {
+    const { result } = renderHook(() =>
+      usePixController({ variante: "desktop" }),
+    );
+
+    expect(useRelatorioTesouraria).toHaveBeenLastCalledWith({ enabled: false });
+
+    act(() => {
+      result.current.setAbaAtual("aderidos");
+    });
+
+    expect(result.current.abaVisivel).toBe("aderidos");
+    expect(useRelatorioTesouraria).toHaveBeenLastCalledWith({ enabled: true });
   });
 
   it("Deve permitir trocar abas no desktop", () => {

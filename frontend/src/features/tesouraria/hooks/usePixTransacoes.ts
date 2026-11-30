@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useDebounce } from "@/shared/hooks/useDebounce";
+import { invalidarCachesTesourariaEAderido } from "@/shared/utils/cacheInvalidation";
 
 import { pixTransacoesService } from "../services/pixTransacoesService";
 import {
@@ -34,23 +35,24 @@ export function usePixTransacoes() {
   const { data, isLoading: carregando } = useQuery({
     queryKey: ["tesouraria", "pix"],
     queryFn: async () => {
-      // 1. Busca as transações principais da Tesouraria
-      const transacoes = await pixTransacoesService.buscarTransacoes();
-
-      // 2. Tenta recuperar resumo agregado via endpoint dedicado ou deriva localmente sem quebrar o fluxo
-      let resumo: PixTransacoesResumo | null = null;
-      try {
-        resumo = await pixTransacoesService.buscarResumo();
-      } catch {
-        resumo = null;
+      if (typeof pixTransacoesService.buscarPainelPix === "function") {
+        const painel = await pixTransacoesService.buscarPainelPix();
+        if (painel) {
+          return painel;
+        }
       }
+
+      const [transacoes, resumo] = await Promise.all([
+        pixTransacoesService.buscarTransacoes(),
+        pixTransacoesService.buscarResumo().catch(() => null),
+      ]);
 
       return { transacoes, resumo };
     },
-    staleTime: 60_000,
+    staleTime: 0,
     gcTime: 300_000,
-    refetchOnWindowFocus: false,
-    refetchOnMount: false,
+    refetchOnWindowFocus: true,
+    refetchOnMount: true,
   });
 
   const transacoes = data?.transacoes || [];
@@ -60,10 +62,7 @@ export function usePixTransacoes() {
     : calcularResumoPixTransacoes(transacoes);
 
   const carregarDados = useCallback(async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["tesouraria", "pix"] }),
-      queryClient.invalidateQueries({ queryKey: ["tesouraria", "relatorio"] }),
-    ]);
+    await invalidarCachesTesourariaEAderido(queryClient);
   }, [queryClient]);
 
   const sincronizarBanco = async () => {
@@ -114,10 +113,7 @@ interface CachePixTransacoes {
 
       try {
         await pixTransacoesService.aceitarTransacao(transacaoId, chaveAcao);
-        await Promise.all([
-          queryClient.invalidateQueries({ queryKey: ["tesouraria", "pix"] }),
-          queryClient.invalidateQueries({ queryKey: ["tesouraria", "relatorio"] }),
-        ]);
+        await invalidarCachesTesourariaEAderido(queryClient);
       } catch (error) {
         queryClient.setQueryData(["tesouraria", "pix"], previousData);
         console.error("Erro ao aceitar transação:", error);
@@ -138,10 +134,7 @@ interface CachePixTransacoes {
 
       try {
         await pixTransacoesService.negarTransacao(transacaoId, motivo, chaveAcao);
-        await Promise.all([
-          queryClient.invalidateQueries({ queryKey: ["tesouraria", "pix"] }),
-          queryClient.invalidateQueries({ queryKey: ["tesouraria", "relatorio"] }),
-        ]);
+        await invalidarCachesTesourariaEAderido(queryClient);
       } catch (error) {
         queryClient.setQueryData(["tesouraria", "pix"], previousData);
         console.error("Erro ao negar transação:", error);
@@ -160,10 +153,7 @@ interface CachePixTransacoes {
 
       try {
         const resultado = await pixTransacoesService.aceitarTransacoesEmLote(itens);
-        await Promise.all([
-          queryClient.invalidateQueries({ queryKey: ["tesouraria", "pix"] }),
-          queryClient.invalidateQueries({ queryKey: ["tesouraria", "relatorio"] }),
-        ]);
+        await invalidarCachesTesourariaEAderido(queryClient);
         return resultado;
       } catch (error) {
         queryClient.setQueryData(["tesouraria", "pix"], previousData);
@@ -190,10 +180,7 @@ interface CachePixTransacoes {
 
       try {
         const resultado = await pixTransacoesService.negarTransacoesEmLote(itens, motivo);
-        await Promise.all([
-          queryClient.invalidateQueries({ queryKey: ["tesouraria", "pix"] }),
-          queryClient.invalidateQueries({ queryKey: ["tesouraria", "relatorio"] }),
-        ]);
+        await invalidarCachesTesourariaEAderido(queryClient);
         return resultado;
       } catch (error) {
         queryClient.setQueryData(["tesouraria", "pix"], previousData);
@@ -212,6 +199,7 @@ interface CachePixTransacoes {
         if (analiseAtualizada) {
           atualizarTransacaoLocal(transacaoId, { analiseOcr: analiseAtualizada });
         }
+        await queryClient.invalidateQueries({ queryKey: ["tesouraria"] });
         return analiseAtualizada;
       } catch (error) {
         console.error("Erro ao reanalisar OCR da transação:", error);

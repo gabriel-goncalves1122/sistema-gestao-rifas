@@ -8,10 +8,26 @@ const mocks = vi.hoisted(() => ({
   corrigirDadosRifasRecusadas: vi.fn(),
   buscarNotificacoes: vi.fn(),
   marcarNotificacoesLidas: vi.fn(),
+  snapshotCallbacks: [] as Array<() => void>,
+  unsubscribeSnapshot: vi.fn(),
   usuarioAtual: {
     uid: "USER_001",
     email: "aderido@teste.com",
   },
+}));
+
+vi.mock("@/shared/config/firebase", () => ({
+  db: {},
+}));
+
+vi.mock("firebase/firestore", () => ({
+  collection: vi.fn((_db: unknown, nome: string) => ({ nome })),
+  where: vi.fn((campo: string, op: string, valor: unknown) => ({ campo, op, valor })),
+  query: vi.fn((...args: unknown[]) => ({ args })),
+  onSnapshot: vi.fn((_query: unknown, onNext: () => void) => {
+    mocks.snapshotCallbacks.push(onNext);
+    return mocks.unsubscribeSnapshot;
+  }),
 }));
 
 vi.mock("@/features/aderidos/services/aderidoRifaService", () => ({
@@ -61,6 +77,7 @@ describe("Hook: useRifasData", () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
+    mocks.snapshotCallbacks.length = 0;
     mocks.buscarMinhasRifas.mockResolvedValue([
       { numero: "001", status: "disponivel" },
     ]);
@@ -256,5 +273,33 @@ describe("Hook: useRifasData", () => {
     const chamada = mocks.corrigirDadosRifasRecusadas.mock.calls[0][0];
     expect(chamada.nome.length).toBe(120);
     expect(chamada.telefone.length).toBe(20);
+  });
+
+  it("Deve atualizar minhasRifas imediatamente ao receber atualização em tempo real do Firestore", async () => {
+    mocks.buscarMinhasRifas
+      .mockResolvedValueOnce([{ numero: "001", status: "pendente", vendedor_id: "ADERIDO_001" }])
+      .mockResolvedValueOnce([{ numero: "001", status: "pago", vendedor_id: "ADERIDO_001" }]);
+
+    const queryClient = criarQueryClient();
+    const { result } = renderHook(() => useRifasData(), {
+      wrapper: criarWrapper(queryClient),
+    });
+
+    await waitFor(() => {
+      expect(result.current.minhasRifas[0]?.status).toBe("pendente");
+    });
+
+    expect(mocks.snapshotCallbacks.length).toBeGreaterThanOrEqual(1);
+
+    // Snapshot inicial ignorado; segundo snapshot representa alteração real
+    await act(async () => {
+      mocks.snapshotCallbacks[0]();
+      mocks.snapshotCallbacks[0]();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+
+    await waitFor(() => {
+      expect(result.current.minhasRifas[0]?.status).toBe("pago");
+    });
   });
 });

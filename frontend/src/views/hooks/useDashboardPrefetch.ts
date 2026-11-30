@@ -21,7 +21,7 @@ interface UseDashboardPrefetchParams {
   hasSecretariaAccess: boolean;
 }
 
-const PREFETCH_STALE_TIME = 180_000;
+const PREFETCH_STALE_TIME = 0;
 
 /**
  * Hook responsável por pré-carregar (prefetch) as queries mais prováveis de cada contexto
@@ -82,6 +82,10 @@ export function useDashboardPrefetch({
         queryKey: ["tesouraria", "pix"],
         staleTime: PREFETCH_STALE_TIME,
         queryFn: async () => {
+          if (typeof pixTransacoesService.buscarPainelPix === "function") {
+            return await pixTransacoesService.buscarPainelPix();
+          }
+
           const [resultadoTransacoes, resultadoResumo] =
             await Promise.allSettled([
               pixTransacoesService.buscarTransacoes(),
