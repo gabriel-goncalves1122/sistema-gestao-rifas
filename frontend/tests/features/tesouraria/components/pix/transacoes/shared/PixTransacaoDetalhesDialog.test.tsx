@@ -68,7 +68,7 @@ describe("Componente: PixTransacaoDetalhesDialog", () => {
     ).toHaveAttribute("src", "https://exemplo.com/comprovante.png");
 
     expect(
-      screen.getByRole("button", { name: /aceitar pagamento/i }),
+      screen.getByRole("button", { name: /^aceitar$/i }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /negar/i })).toBeInTheDocument();
   });
@@ -104,7 +104,7 @@ describe("Componente: PixTransacaoDetalhesDialog", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /aceitar pagamento/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^aceitar$/i }));
 
     await vi.waitFor(() => {
       expect(onAceitar).toHaveBeenCalledWith("tx_det_001", undefined);
@@ -150,7 +150,7 @@ describe("Componente: PixTransacaoDetalhesDialog", () => {
     expect(screen.getByText("1 de 2 na fila")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /anterior/i })).toBeDisabled();
 
-    fireEvent.click(screen.getByRole("button", { name: /aceitar pagamento/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^aceitar$/i }));
 
     await vi.waitFor(() => {
       expect(onAceitar).toHaveBeenCalledWith("tx_det_001", undefined);

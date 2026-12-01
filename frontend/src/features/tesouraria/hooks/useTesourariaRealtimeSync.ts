@@ -8,7 +8,7 @@ import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "@/shared/config/firebase";
 import { invalidarCachesTesourariaEAderido } from "@/shared/utils/cacheInvalidation";
 
-const DEBOUNCE_SYNC_MS = 1500;
+const DEBOUNCE_SYNC_MS = 4000;
 
 /**
  * Inscreve um listener em tempo real (`onSnapshot`) no documento único

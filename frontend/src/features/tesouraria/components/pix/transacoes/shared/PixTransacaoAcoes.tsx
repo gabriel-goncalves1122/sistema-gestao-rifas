@@ -144,7 +144,7 @@ export function PixTransacaoAcoes({ transacao, onConcluido, compact = false, onA
                 },
               }}
             >
-              Aceitar Pagamento
+              Aceitar
             </Button>
           </>
         )}

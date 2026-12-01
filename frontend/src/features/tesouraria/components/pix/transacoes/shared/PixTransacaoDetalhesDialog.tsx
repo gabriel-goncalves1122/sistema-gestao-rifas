@@ -1,9 +1,16 @@
+import { useEffect, useState } from "react";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import CheckIcon from "@mui/icons-material/Check";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import {
+  Alert,
   Box,
   Button,
+  IconButton,
   Stack,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import {
@@ -20,6 +27,8 @@ import { useTesourariaLayout } from "../../../../hooks/useTesourariaLayout";
 import { layout } from "../../../../styles/layout";
 import { AnaliseOcrDTO, PixTransacao } from "../../../../types/pixTransacoes";
 import { formatarRifasPix } from "../../../../utils/pixTransacoesFiltrosUtils";
+import { formatarAlertaOcr } from "../../../../utils/pixAnaliseOcrUtils";
+import { podeValidarPixTransacao } from "../../../../utils/pixTransacoesStatusUtils";
 import { PixAnaliseOcrDetalhesSection } from "./PixAnaliseOcrDetalhesSection";
 import { PixOrigemChip } from "./PixOrigemChip";
 import { PixTransacaoAcoes } from "./PixTransacaoAcoes";
@@ -53,18 +62,57 @@ const cartaoDetalheSx = {
   border: `1px solid ${colors.borda}`,
 };
 
+function BotaoCopiarTexto({ texto }: { texto?: string | number | null }) {
+  const [copiado, setCopiado] = useState(false);
+  const textoStr = String(texto || "").trim();
+  if (!textoStr) return null;
+
+  const handleCopiar = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      await navigator.clipboard?.writeText(textoStr);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 1500);
+    } catch {
+      // ignora erro de clipboard em ambientes sem permissão
+    }
+  };
+
+  return (
+    <Tooltip title={copiado ? "Copiado!" : "Copiar"} arrow>
+      <IconButton
+        size="small"
+        aria-label={`Copiar ${textoStr}`}
+        onClick={handleCopiar}
+        sx={{
+          p: 0.35,
+          color: copiado ? colors.verdeEscuro : colors.cinzaTexto,
+          "&:hover": { bgcolor: colors.verdeClaro, color: colors.verdeEscuro },
+        }}
+      >
+        {copiado ? <CheckIcon sx={{ fontSize: 14 }} /> : <ContentCopyIcon sx={{ fontSize: 14 }} />}
+      </IconButton>
+    </Tooltip>
+  );
+}
+
 function CampoDetalhe({
   label,
   valor,
+  copiavel = false,
 }: {
   label: string;
   valor?: string | number | null;
+  copiavel?: boolean;
 }) {
   return (
     <Box sx={cartaoDetalheSx}>
-      <Typography sx={{ ...typography.caption, color: colors.cinzaTexto }}>
-        {label}
-      </Typography>
+      <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={0.5}>
+        <Typography sx={{ ...typography.caption, color: colors.cinzaTexto }}>
+          {label}
+        </Typography>
+        {copiavel && <BotaoCopiarTexto texto={valor} />}
+      </Stack>
       <Typography
         sx={{
           color: colors.pretoEsverdeado,
@@ -98,13 +146,39 @@ export function PixTransacaoDetalhesDialog({
   reanalisandoOcr = false,
 }: PixTransacaoDetalhesDialogProps) {
   const { isMobile } = useTesourariaLayout();
-  if (!transacao) return null;
 
-  const indiceAtual = fila.findIndex((t) => t.id === transacao.id);
-  const temNavegacao = Boolean(onSelecionarTransacao && fila.length > 1 && indiceAtual >= 0);
+  const indiceAtual = transacao ? fila.findIndex((t) => t.id === transacao.id) : -1;
+  const temNavegacao = Boolean(
+    transacao && onSelecionarTransacao && fila.length > 1 && indiceAtual >= 0,
+  );
   const anterior = temNavegacao && indiceAtual > 0 ? fila[indiceAtual - 1] : null;
   const proxima =
     temNavegacao && indiceAtual < fila.length - 1 ? fila[indiceAtual + 1] : null;
+
+  useEffect(() => {
+    if (!transacao || !temNavegacao) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const alvo = event.target as HTMLElement | null;
+      const tag = alvo?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || alvo?.isContentEditable) {
+        return;
+      }
+
+      if (event.key === "ArrowLeft" && anterior) {
+        event.preventDefault();
+        onSelecionarTransacao?.(anterior);
+      } else if (event.key === "ArrowRight" && proxima) {
+        event.preventDefault();
+        onSelecionarTransacao?.(proxima);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [transacao, temNavegacao, anterior, proxima, onSelecionarTransacao]);
+
+  if (!transacao) return null;
 
   const handleConcluidoAcao = () => {
     if (temNavegacao && onSelecionarTransacao) {
@@ -163,9 +237,46 @@ export function PixTransacaoDetalhesDialog({
       ? transacao.valorPago
       : transacao.valorBruto;
 
+  const pendenteValidacao = podeValidarPixTransacao(transacao);
+  const alertasOcr = transacao.analiseOcr?.alertas || [];
+  const motivoNaoAutomatico = (() => {
+    if (!pendenteValidacao) return null;
+    if (alertasOcr.length > 0) {
+      return alertasOcr.map((alerta) => formatarAlertaOcr(alerta)).join(" · ");
+    }
+    if (transacao.analiseOcr?.status === "erro") {
+      return transacao.analiseOcr.mensagemErro || "Falha ao ler comprovante automaticamente.";
+    }
+    if (transacao.analiseOcr?.status === "revisao_manual") {
+      return "Leitura OCR inconclusiva — conferir valor, recebedor e E2E manualmente.";
+    }
+    if (!transacao.analiseOcr && transacao.comprovanteUrl) {
+      return "Comprovante ainda sem leitura automática (OCR) concluída.";
+    }
+    if (!transacao.comprovanteUrl && transacao.origem === "COMPROVANTE") {
+      return "Compra manual sem imagem de comprovante anexada.";
+    }
+    return null;
+  })();
+
   const dadosCompra = (
     <Stack spacing={1.5}>
       {barraNavegacao}
+      {motivoNaoAutomatico && (
+        <Alert
+          severity="warning"
+          icon={<WarningAmberIcon fontSize="small" />}
+          sx={{
+            py: 0.5,
+            px: 1.5,
+            borderRadius: 2,
+            alignItems: "center",
+            "& .MuiAlert-message": { fontSize: "0.8rem", fontWeight: 700 },
+          }}
+        >
+          Por que não foi automático: {motivoNaoAutomatico}
+        </Alert>
+      )}
       <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={1}>
         <PixOrigemChip origem={transacao.origem} />
         <Typography sx={{ color: colors.cinzaTexto, fontSize: "0.8rem", fontWeight: 700 }}>
@@ -175,9 +286,12 @@ export function PixTransacaoDetalhesDialog({
 
       <Box sx={layout.gridDois}>
         <Box sx={cartaoDetalheSx}>
-          <Typography sx={{ ...typography.caption, color: colors.cinzaTexto }}>
-            Pagador
-          </Typography>
+          <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={0.5}>
+            <Typography sx={{ ...typography.caption, color: colors.cinzaTexto }}>
+              Pagador
+            </Typography>
+            <BotaoCopiarTexto texto={transacao.compradorNome} />
+          </Stack>
           <Typography
             sx={{
               color: colors.pretoEsverdeado,
@@ -206,11 +320,12 @@ export function PixTransacaoDetalhesDialog({
         </Box>
         <CampoDetalhe label="Aderido" valor={transacao.aderido?.nome} />
         <CampoDetalhe label="Rifas" valor={formatarRifasPix(transacao)} />
-        <CampoDetalhe label="Valor do pedido" valor={formatarMoeda(valor)} />
+        <CampoDetalhe label="Valor do pedido" valor={formatarMoeda(valor)} copiavel />
         {transacao.codigoAutenticacao && (
           <CampoDetalhe
             label="Código de autenticação"
             valor={transacao.codigoAutenticacao}
+            copiavel
           />
         )}
         {transacao.nsu && <CampoDetalhe label="NSU" valor={transacao.nsu} />}
