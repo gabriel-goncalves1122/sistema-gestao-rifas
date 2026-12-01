@@ -266,7 +266,7 @@ export class PixValidacaoService {
 
     return db.runTransaction(async (transaction) => {
       const querySnap = await transaction.get(
-        db.collection("pagamentos_pix").where("pix_order_id", "==", pixOrderId).limit(1),
+        db.collection("pagamentos_pix").where("pix_order_id", "==", pixOrderId),
       );
 
       if (querySnap.empty) {
@@ -281,18 +281,24 @@ export class PixValidacaoService {
         });
       }
 
-      const pagRef = querySnap.docs[0].ref;
-      const pagamento = querySnap.docs[0].data() as any;
+      // Seleciona preferencialmente um registro ainda não finalizado quando houver duplicatas de pix_order_id
+      const docPreferencial =
+        querySnap.docs.find((doc: any) => {
+          const st = doc.data()?.status_validacao;
+          return st !== "aceita" && !(params.acao === "negada" && st === "negada");
+        }) || querySnap.docs[0];
 
-      if (
-        pagamento.status_validacao === "aceita" ||
-        (params.acao === "negada" && pagamento.status_validacao === "negada")
-      ) {
-        throw new Error("PIX_ALREADY_VALIDATED");
-      }
+      const pagamento = docPreferencial.data() as any;
+      const todosPagamentosFinalizados = querySnap.docs.every((doc: any) => {
+        const st = doc.data()?.status_validacao;
+        return st === "aceita" || (params.acao === "negada" && st === "negada");
+      });
 
       const numerosRifas: string[] = pagamento.numeros_rifas || [];
       if (numerosRifas.length === 0) {
+        if (todosPagamentosFinalizados) {
+          throw new Error("PIX_ALREADY_VALIDATED");
+        }
         throw new Error("TRANSACAO_SEM_RIFAS");
       }
 
@@ -304,6 +310,19 @@ export class PixValidacaoService {
 
       if (bilhetesSnaps.some((snap: any) => !snap.exists)) {
         throw new Error("UM_OU_MAIS_BILHETES_NAO_ENCONTRADOS");
+      }
+
+      const possuiBilheteEmAberto = bilhetesSnaps.some((snap: any) => {
+        const b = snap.data();
+        return (
+          b &&
+          bilhetePertenceAoPagamento(b, pagamento, pixOrderId) &&
+          (b.status === "pendente" || b.status === "reservado")
+        );
+      });
+
+      if (todosPagamentosFinalizados && !possuiBilheteEmAberto) {
+        throw new Error("PIX_ALREADY_VALIDATED");
       }
 
       let bilhetesAtualizados = 0;
@@ -335,8 +354,7 @@ export class PixValidacaoService {
         throw new Error("TODOS_BILHETES_PERDIDOS");
       }
 
-      transaction.set(
-        pagRef,
+      const payloadPagamento: Record<string, unknown> =
         params.acao === "aceita"
           ? {
               status_validacao: "aceita",
@@ -353,9 +371,11 @@ export class PixValidacaoService {
               validado_por: validadoPor,
               motivo_negacao: params.motivo,
               motivo_recusa: params.motivo,
-            },
-        { merge: true },
-      );
+            };
+
+      querySnap.docs.forEach((docSnap: any) => {
+        transaction.set(docSnap.ref, payloadPagamento, { merge: true });
+      });
 
       if (params.acao === "negada" && pagamento.vendedor_id) {
         transaction.set(

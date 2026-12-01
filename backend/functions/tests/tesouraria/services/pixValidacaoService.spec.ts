@@ -295,4 +295,78 @@ describe("Service: PixValidacaoService", () => {
       }),
     );
   });
+
+  it("Deve negar transação mesmo quando existir documento duplicado em pagamentos_pix já negado se os bilhetes estiverem pendentes", async () => {
+    const refPagAntigo = { id: "pag_antigo" };
+    const refPagAtual = { id: "pag_atual" };
+
+    mockTransactionGet.mockResolvedValueOnce({
+      empty: false,
+      docs: [
+        {
+          id: "pag_antigo",
+          ref: refPagAntigo,
+          data: () => ({
+            status_validacao: "negada",
+            status_pagamento_banco: "CANCELED",
+            numeros_rifas: ["14289", "14332"],
+            reference_id: "rifas-pix-1",
+            vendedor_id: "ADERIDO_120",
+          }),
+        },
+        {
+          id: "pag_atual",
+          ref: refPagAtual,
+          data: () => ({
+            status_validacao: null,
+            status_pagamento_banco: "IN_ANALYSIS",
+            numeros_rifas: ["14289", "14332"],
+            reference_id: "rifas-pix-1",
+            vendedor_id: "ADERIDO_120",
+          }),
+        },
+      ],
+    });
+
+    mockTransactionGetAll.mockResolvedValueOnce([
+      {
+        exists: true,
+        id: "14289",
+        ref: { id: "14289" },
+        data: () => ({
+          status: "pendente",
+          pix_order_id: "RIFAHXRNNPKR7P",
+          pix_reference_id: "rifas-pix-1",
+        }),
+      },
+      {
+        exists: true,
+        id: "14332",
+        ref: { id: "14332" },
+        data: () => ({
+          status: "pendente",
+          pix_order_id: "RIFAHXRNNPKR7P",
+          pix_reference_id: "rifas-pix-1",
+        }),
+      },
+    ]);
+
+    const resultado = await PixValidacaoService.negarTransacao({
+      transacaoId: "pix-RIFAHXRNNPKR7P",
+      uidTesouraria: "tesoureiro_001",
+      motivo: "Comprovante duplicado",
+    });
+
+    expect(resultado.rifas).toEqual(["14289", "14332"]);
+    expect(mockTransactionSet).toHaveBeenCalledWith(
+      refPagAntigo,
+      expect.objectContaining({ status_validacao: "negada" }),
+      { merge: true },
+    );
+    expect(mockTransactionSet).toHaveBeenCalledWith(
+      refPagAtual,
+      expect.objectContaining({ status_validacao: "negada" }),
+      { merge: true },
+    );
+  });
 });
