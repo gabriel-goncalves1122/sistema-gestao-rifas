@@ -182,6 +182,8 @@ export const api = onRequest(
     region: "southamerica-east1",
     timeoutSeconds: 180,
     memory: "1GiB",
+    minInstances: 1,
+    concurrency: 80,
     invoker: "public",
 
     // O CORS fica centralizado no Express.
