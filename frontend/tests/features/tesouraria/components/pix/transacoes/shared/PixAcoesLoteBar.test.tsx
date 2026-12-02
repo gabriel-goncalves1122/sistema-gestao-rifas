@@ -118,4 +118,48 @@ describe("Componente: PixAcoesLoteBar", () => {
       expect(onLimparSelecao).toHaveBeenCalled();
     });
   });
+
+  it("Deve permitir selecionar múltiplos chips de motivo na recusa em lote", async () => {
+    const onNegarLote = vi.fn().mockResolvedValue({
+      sucesso: true,
+      processadas: 2,
+      ignoradas: 0,
+      erros: [],
+    });
+    const onLimparSelecao = vi.fn();
+
+    render(
+      <PixAcoesLoteBar
+        transacoesSelecionadas={transacoesSelecionadas}
+        onAceitarLote={vi.fn()}
+        onNegarLote={onNegarLote}
+        onLimparSelecao={onLimparSelecao}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /negar selecionadas/i }),
+    );
+
+    const motivo1 = "Comprovante ilegível, cortado ou sem dados do Pix";
+    const motivo2 = "Valor transferido diverge do pedido";
+
+    fireEvent.click(screen.getByText(motivo1));
+    fireEvent.click(screen.getByText(motivo2));
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /confirmar recusa em lote/i }),
+    );
+
+    await waitFor(() => {
+      expect(onNegarLote).toHaveBeenCalledWith(
+        [
+          { id: "tx_1", chaveAcao: "chave_1" },
+          { id: "tx_2", chaveAcao: "chave_2" },
+        ],
+        `${motivo1}\n${motivo2}`,
+      );
+      expect(onLimparSelecao).toHaveBeenCalled();
+    });
+  });
 });

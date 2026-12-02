@@ -6,20 +6,16 @@ import {
   Box,
   Button,
   CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   IconButton,
   Paper,
   Stack,
-  TextField,
   Typography,
 } from "@mui/material";
 import { formatarMoeda } from "@/shared/utils/formatadores";
 
 import { FeedbackSnackbar } from "@/shared/components/FeedbackSnackbar";
 import { colors } from "@/shared/tokens/colors";
+import { DialogMotivoRecusa } from "../../../shared/DialogMotivoRecusa";
 
 import {
   ItemLoteValidacaoTransacao,
@@ -75,7 +71,6 @@ export function PixAcoesLoteBar({
     "aceitar" | "negar" | null
   >(null);
   const [modalNegarOpen, setModalNegarOpen] = useState(false);
-  const [motivoNegar, setMotivoNegar] = useState("");
   const [erroLote, setErroLote] = useState<string | null>(null);
 
   if (transacoesSelecionadas.length === 0 && !erroLote) {
@@ -119,15 +114,15 @@ export function PixAcoesLoteBar({
     }
   };
 
-  const handleConfirmarNegarLote = async () => {
-    if (!onNegarLote || !motivoNegar.trim()) return;
+  const handleConfirmarNegarLote = async (motivoCompilado: string) => {
+    if (!onNegarLote || !motivoCompilado.trim()) return;
     setAcaoEmAndamento("negar");
     setModalNegarOpen(false);
     setErroLote(null);
     try {
       const resultado = await onNegarLote(
         mapearItensLote(transacoesSelecionadas),
-        motivoNegar.trim(),
+        motivoCompilado.trim(),
       );
       if (resultado.falhas?.length) {
         setErroLote(
@@ -144,7 +139,6 @@ export function PixAcoesLoteBar({
       );
     } finally {
       setAcaoEmAndamento(null);
-      setMotivoNegar("");
     }
   };
 
@@ -273,53 +267,23 @@ export function PixAcoesLoteBar({
         </Box>
       )}
 
-      <Dialog
+      <DialogMotivoRecusa
         open={modalNegarOpen}
-        onClose={() => setModalNegarOpen(false)}
-        maxWidth="sm"
-        fullWidth
-      >
-        <DialogTitle sx={{ fontWeight: 800 }}>
-          Negar transações selecionadas
-        </DialogTitle>
-        <DialogContent>
-          <Typography sx={{ mb: 2, color: colors.cinzaTexto }}>
+        titulo="Negar transações selecionadas"
+        descricao={
+          <>
             Você está prestes a negar <b>{quantidade}</b>{" "}
             {quantidade === 1 ? "transação selecionada" : "transações selecionadas"}{" "}
-            totalizando <b>{formatarMoeda(valorTotal)}</b>. Informe o motivo:
-          </Typography>
-          <TextField
-            autoFocus
-            fullWidth
-            label="Motivo da recusa em lote"
-            value={motivoNegar}
-            onChange={(e) => setMotivoNegar(e.target.value)}
-            multiline
-            rows={3}
-            placeholder="Ex: Comprovante inválido ou divergência no extrato..."
-          />
-        </DialogContent>
-        <DialogActions sx={{ p: 2, pt: 0 }}>
-          <Button
-            onClick={() => setModalNegarOpen(false)}
-            sx={{ color: colors.cinzaTexto }}
-          >
-            Cancelar
-          </Button>
-          <Button
-            onClick={handleConfirmarNegarLote}
-            disabled={!motivoNegar.trim()}
-            variant="contained"
-            sx={{
-              bgcolor: colors.erroTexto,
-              color: colors.branco,
-              "&:hover": { bgcolor: colors.erroForte },
-            }}
-          >
-            Confirmar Recusa em Lote
-          </Button>
-        </DialogActions>
-      </Dialog>
+            totalizando <b>{formatarMoeda(valorTotal)}</b>.
+          </>
+        }
+        labelCampo="Motivo da recusa em lote"
+        placeholderCampo="Opcional se selecionou acima, ou descreva o motivo..."
+        textoConfirmar="Confirmar Recusa em Lote"
+        salvando={acaoEmAndamento === "negar"}
+        onClose={() => setModalNegarOpen(false)}
+        onConfirmar={handleConfirmarNegarLote}
+      />
 
       <FeedbackSnackbar
         open={Boolean(erroLote)}

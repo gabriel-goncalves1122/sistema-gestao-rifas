@@ -2,30 +2,15 @@ import { useState } from "react";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CancelIcon from "@mui/icons-material/Cancel";
 import {
-  Box,
   Button,
-  Chip,
   IconButton,
   CircularProgress,
   Stack,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Typography,
-  TextField,
 } from "@mui/material";
-
-const MOTIVOS_RECUSA_RAPIDOS = [
-  "Comprovante já usado em outra compra (E2E duplicado)",
-  "Valor transferido diverge do pedido",
-  "Comprovante ilegível ou cortado",
-  "Pix agendado (não efetivado)",
-  "Recebedor não é a conta da comissão",
-];
 
 import { FeedbackSnackbar } from "@/shared/components/FeedbackSnackbar";
 import { colors } from "@/shared/tokens/colors";
+import { DialogMotivoRecusa } from "../../../shared/DialogMotivoRecusa";
 import { PixTransacao } from "../../../../types/pixTransacoes";
 import { podeValidarPixTransacao } from "../../../../utils/pixTransacoesStatusUtils";
 
@@ -40,7 +25,6 @@ interface PixTransacaoAcoesProps {
 export function PixTransacaoAcoes({ transacao, onConcluido, compact = false, onAceitar, onNegar }: PixTransacaoAcoesProps) {
   const [acaoEmAndamento, setAcaoEmAndamento] = useState<"aceitar" | "negar" | null>(null);
   const [modalNegarOpen, setModalNegarOpen] = useState(false);
-  const [motivoNegar, setMotivoNegar] = useState("");
   const [erroAcao, setErroAcao] = useState<string | null>(null);
 
   if (!podeValidarPixTransacao(transacao)) {
@@ -68,15 +52,14 @@ export function PixTransacaoAcoes({ transacao, onConcluido, compact = false, onA
     setModalNegarOpen(true);
   };
 
-  const handleNegarConfirmar = async (e?: React.MouseEvent) => {
-    e?.stopPropagation();
-    if (!motivoNegar.trim()) return;
-    
+  const handleNegarConfirmar = async (motivoCompilado: string) => {
+    if (!motivoCompilado.trim()) return;
+
     setAcaoEmAndamento("negar");
     setModalNegarOpen(false);
     setErroAcao(null);
     try {
-      await onNegar(transacao.id, motivoNegar, transacao.chaveAcao);
+      await onNegar(transacao.id, motivoCompilado, transacao.chaveAcao);
       onConcluido?.();
     } catch (error) {
       setErroAcao(
@@ -84,7 +67,6 @@ export function PixTransacaoAcoes({ transacao, onConcluido, compact = false, onA
       );
     } finally {
       setAcaoEmAndamento(null);
-      setMotivoNegar("");
     }
   };
 
@@ -150,66 +132,22 @@ export function PixTransacaoAcoes({ transacao, onConcluido, compact = false, onA
         )}
       </Stack>
 
-      <Dialog open={modalNegarOpen} onClose={() => setModalNegarOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 800 }}>Negar Pagamento</DialogTitle>
-        <DialogContent>
-          <Typography sx={{ mb: 1.5, color: colors.cinzaTexto }}>
-            Tem certeza que deseja negar o pagamento para a transação <b>{transacao.id}</b>?
-          </Typography>
-          <Box sx={{ mb: 1.75 }}>
-            <Typography sx={{ fontSize: "0.75rem", fontWeight: 800, color: colors.cinzaTexto, mb: 0.75 }}>
-              Motivos rápidos:
-            </Typography>
-            <Stack direction="row" flexWrap="wrap" gap={0.75}>
-              {MOTIVOS_RECUSA_RAPIDOS.map((motivoRapido) => (
-                <Chip
-                  key={motivoRapido}
-                  label={motivoRapido}
-                  size="small"
-                  clickable
-                  onClick={() => setMotivoNegar(motivoRapido)}
-                  sx={{
-                    fontSize: "0.74rem",
-                    fontWeight: 700,
-                    bgcolor:
-                      motivoNegar === motivoRapido
-                        ? colors.alertaFundo
-                        : colors.fundoSuave,
-                    color:
-                      motivoNegar === motivoRapido
-                        ? colors.alertaTexto
-                        : colors.pretoEsverdeado,
-                    border: `1px solid ${colors.borda}`,
-                  }}
-                />
-              ))}
-            </Stack>
-          </Box>
-          <TextField
-            autoFocus
-            fullWidth
-            label="Motivo da recusa"
-            value={motivoNegar}
-            onChange={(e) => setMotivoNegar(e.target.value)}
-            multiline
-            rows={3}
-            placeholder="Ex: Comprovante inválido, divergência de valor..."
-          />
-        </DialogContent>
-        <DialogActions sx={{ p: 2, pt: 0 }}>
-          <Button onClick={() => setModalNegarOpen(false)} sx={{ color: colors.cinzaTexto }}>
-            Cancelar
-          </Button>
-          <Button
-            onClick={handleNegarConfirmar}
-            disabled={!motivoNegar.trim()}
-            variant="contained"
-            sx={{ bgcolor: colors.alertaTexto, color: colors.branco, "&:hover": { bgcolor: "#900" } }}
-          >
-            Confirmar Recusa
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <DialogMotivoRecusa
+        open={modalNegarOpen}
+        titulo="Negar Pagamento"
+        descricao={
+          <>
+            Selecione um ou mais motivos para negar a transação{" "}
+            <b>{transacao.compradorNome || transacao.id}</b>:
+          </>
+        }
+        labelCampo="Motivo da recusa"
+        placeholderCampo="Opcional se selecionou acima, ou descreva detalhes..."
+        textoConfirmar="Confirmar Recusa"
+        salvando={acaoEmAndamento === "negar"}
+        onClose={() => setModalNegarOpen(false)}
+        onConfirmar={handleNegarConfirmar}
+      />
 
       <FeedbackSnackbar
         open={Boolean(erroAcao)}
