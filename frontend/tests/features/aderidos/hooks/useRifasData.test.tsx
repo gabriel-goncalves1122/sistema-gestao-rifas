@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   buscarMinhasRifas: vi.fn(),
   corrigirDadosRifasRecusadas: vi.fn(),
+  uploadComprovante: vi.fn(),
   buscarNotificacoes: vi.fn(),
   marcarNotificacoesLidas: vi.fn(),
   snapshotCallbacks: [] as Array<() => void>,
@@ -34,6 +35,12 @@ vi.mock("@/features/aderidos/services/aderidoRifaService", () => ({
   aderidoRifaService: {
     buscarMinhasRifas: mocks.buscarMinhasRifas,
     corrigirDadosRifasRecusadas: mocks.corrigirDadosRifasRecusadas,
+  },
+}));
+
+vi.mock("@/shared/services/storageService", () => ({
+  storageService: {
+    uploadComprovante: mocks.uploadComprovante,
   },
 }));
 
@@ -314,6 +321,41 @@ describe("Hook: useRifasData", () => {
     await waitFor(() => {
       expect(result.current.minhasRifas).toHaveLength(1);
       expect(result.current.notificacoes).toHaveLength(1);
+    });
+  });
+
+  it("Deve fazer upload do novo comprovante antes de enviar a correção quando arquivo for anexado", async () => {
+    const arquivo = new File(["conteudo"], "novo.png", { type: "image/png" });
+    mocks.uploadComprovante.mockResolvedValueOnce("comprovantes/novo_upload.png");
+
+    const { result } = renderHook(() => useRifasData(), {
+      wrapper: criarWrapper(),
+    });
+
+    await waitFor(() => {
+      expect(result.current.carregando).toBe(false);
+    });
+
+    await act(async () => {
+      const sucesso = await result.current.corrigirDadosRecusados(["010"], {
+        nome: "Ana Paula",
+        email: "ana@teste.com",
+        telefone: "(35) 99999-1111",
+        arquivoComprovante: arquivo,
+        hashComprovante: "sha256_img",
+        mimeTypeComprovante: "image/png",
+      });
+      expect(sucesso).toBe(true);
+    });
+
+    expect(mocks.uploadComprovante).toHaveBeenCalledWith(arquivo, "image/png");
+    expect(mocks.corrigirDadosRifasRecusadas).toHaveBeenCalledWith({
+      numerosRifas: ["010"],
+      nome: "Ana Paula",
+      email: "ana@teste.com",
+      telefone: "35999991111",
+      comprovanteUrl: "comprovantes/novo_upload.png",
+      hashComprovante: "sha256_img",
     });
   });
 });

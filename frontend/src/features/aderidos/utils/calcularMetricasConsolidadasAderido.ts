@@ -6,6 +6,7 @@ import type {
   GrupoRifasRecusadas,
   RifaAderido,
 } from "../types/painelAderido";
+import { acumularRifaNoGrupoRecusado } from "./agruparRifasRecusadas";
 import { VALOR_RIFA } from "./constants";
 import type { ContadoresRifas } from "./filtrosRifas";
 
@@ -61,40 +62,7 @@ export function calcularMetricasConsolidadasAderido(
       rifa.status === "recusado" || rifa.correcao_pendente === true;
 
     if (precisaCorrecao) {
-      const dataBase =
-        typeof rifa.data_reserva === "string" && rifa.data_reserva
-          ? rifa.data_reserva.split("T")[0]
-          : "sem-data";
-
-      let chaveTransacao = "";
-      if (rifa.pix_order_id) {
-        chaveTransacao = `pix-${rifa.pix_order_id}`;
-      } else if (rifa.comprovante_url) {
-        chaveTransacao = `comprovante-${rifa.comprovante_url}`;
-      } else if (rifa.comprador_id) {
-        chaveTransacao = `comprador-${rifa.comprador_id}`;
-      } else {
-        const comprador = rifa.comprador_nome || "sem-comprador";
-        chaveTransacao = `manual-${comprador}-${dataBase}-${rifa.status}`;
-      }
-
-      const chaveGrupo = `${chaveTransacao}-${rifa.motivo_recusa}`;
-
-      if (!gruposRecusadosMap[chaveGrupo]) {
-        gruposRecusadosMap[chaveGrupo] = {
-          comprador: rifa.comprador_nome || "Desconhecido",
-          email: rifa.comprador_email || "",
-          telefone: rifa.comprador_telefone || "",
-          data: rifa.data_reserva || null,
-          motivo: rifa.motivo_recusa || "Sem motivo informado",
-          bilhetes: [],
-          ...(rifa.status === "pago" && rifa.correcao_pendente === true
-            ? { apenasCorrecaoCadastro: true }
-            : {}),
-        };
-      }
-
-      gruposRecusadosMap[chaveGrupo].bilhetes.push(rifa.numero);
+      acumularRifaNoGrupoRecusado(gruposRecusadosMap, rifa, VALOR_RIFA);
     }
   }
 

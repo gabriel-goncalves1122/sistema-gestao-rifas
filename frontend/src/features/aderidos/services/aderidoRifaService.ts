@@ -9,6 +9,8 @@ interface DadosCompradorRifa {
 
 interface DadosCorrigirDadosRifas extends DadosCompradorRifa {
   numerosRifas: string[];
+  comprovanteUrl?: string;
+  hashComprovante?: string | null;
 }
 
 interface ResultadoMinhasRifas {
@@ -30,9 +32,10 @@ export const aderidoRifaService = {
   },
 
   /**
-   * Envia correções cadastrais (nome, telefone, email) para bilhetes recusados ou pendentes.
+   * Envia correções cadastrais (nome, telefone, email) e, opcionalmente, novo comprovante
+   * para bilhetes recusados ou pendentes de correção.
    *
-   * @param {DadosCorrigirDadosRifas} dados - Números das rifas e dados atualizados do comprador.
+   * @param {DadosCorrigirDadosRifas} dados - Números das rifas, dados atualizados e comprovante opcional.
    * @returns {Promise<boolean>} Retorna true caso a operação seja concluída.
    */
   async corrigirDadosRifasRecusadas({
@@ -40,12 +43,16 @@ export const aderidoRifaService = {
     nome,
     telefone,
     email,
+    comprovanteUrl,
+    hashComprovante,
   }: DadosCorrigirDadosRifas) {
     await fetchAPI("/rifas/corrigir-dados", "POST", {
       numerosRifas,
       nome,
       telefone,
       email,
+      ...(comprovanteUrl ? { comprovanteUrl } : {}),
+      ...(comprovanteUrl && hashComprovante ? { hashComprovante } : {}),
     });
 
     return true;

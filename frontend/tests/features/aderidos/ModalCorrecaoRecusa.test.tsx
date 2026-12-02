@@ -4,6 +4,20 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const mocks = vi.hoisted(() => ({
+  validarArquivoComprovante: vi.fn(),
+}));
+
+vi.mock("@/shared/utils/validadorComprovante", async () => {
+  const atual = await vi.importActual<
+    typeof import("@/shared/utils/validadorComprovante")
+  >("@/shared/utils/validadorComprovante");
+  return {
+    ...atual,
+    validarArquivoComprovante: mocks.validarArquivoComprovante,
+  };
+});
+
 import { ModalCorrecaoRecusa } from "@/features/aderidos/ModalCorrecaoRecusa";
 
 describe("Componente: ModalCorrecaoRecusa", () => {
@@ -52,12 +66,23 @@ describe("Componente: ModalCorrecaoRecusa", () => {
     expect(
       screen.getByText(/Telefone do comprador divergente/i),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Confira DDD e número do WhatsApp/i),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/Dica:/i)).not.toBeInTheDocument();
     expect(screen.getByText(/Por que foi recusada/i)).toBeInTheDocument();
     expect(screen.getByText(/015, 016/i)).toBeInTheDocument();
-    expect(screen.queryByText(/Anexar/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Anexar novo comprovante/i)).toBeInTheDocument();
+  });
+
+  it("Não deve exibir upload de comprovante quando apenasCorrecaoCadastro for true", () => {
+    render(
+      <ModalCorrecaoRecusa
+        open={true}
+        onClose={mockOnClose}
+        grupoRecusado={{ ...mockGrupoRecusado, apenasCorrecaoCadastro: true }}
+        onCorrigirDados={mockOnCorrigirDados}
+      />,
+    );
+
+    expect(screen.queryByText(/Anexar novo comprovante/i)).not.toBeInTheDocument();
   });
 
   it("Deve aplicar a formatação do telefone enquanto o usuário digita", () => {
@@ -165,5 +190,80 @@ describe("Componente: ModalCorrecaoRecusa", () => {
       await screen.findByText(/Correção de dados indisponível/i),
     ).toBeInTheDocument();
     expect(mockOnClose).not.toHaveBeenCalled();
+  });
+
+  it("Deve permitir anexar um novo comprovante e enviá-lo junto com os dados corrigidos", async () => {
+    const arquivoNovo = new File(["pdf-bytes"], "novo-comprovante.pdf", {
+      type: "application/pdf",
+    });
+    mocks.validarArquivoComprovante.mockResolvedValueOnce({
+      valido: true,
+      mimeDetectado: "application/pdf",
+      hashSha256: "hash_pdf_123",
+      ehPdf: true,
+    });
+
+    render(
+      <ModalCorrecaoRecusa
+        open={true}
+        onClose={mockOnClose}
+        grupoRecusado={{
+          ...mockGrupoRecusado,
+          comprovanteUrl: "comprovantes/antigo.png",
+        }}
+        onCorrigirDados={mockOnCorrigirDados}
+      />,
+    );
+
+    expect(
+      screen.getByText(/Já existe um comprovante enviado/i),
+    ).toBeInTheDocument();
+
+    const inputArquivo = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(inputArquivo, { target: { files: [arquivoNovo] } });
+
+    expect(await screen.findByText("novo-comprovante.pdf")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText(/Verifiquei os dados/i));
+    fireEvent.click(
+      screen.getByRole("button", { name: /Corrigir e Reenviar/i }),
+    );
+
+    await waitFor(() => {
+      expect(mockOnCorrigirDados).toHaveBeenCalledWith(["015", "016"], {
+        nome: "João Silva",
+        email: "joao@email.com",
+        telefone: "(11) 98765-4321",
+        arquivoComprovante: arquivoNovo,
+        hashComprovante: "hash_pdf_123",
+        mimeTypeComprovante: "application/pdf",
+      });
+      expect(mockOnClose).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("Deve renderizar múltiplos motivos como lista de tópicos com dicas combinadas", () => {
+    render(
+      <ModalCorrecaoRecusa
+        open={true}
+        onClose={vi.fn()}
+        grupoRecusado={{
+          comprador: "João Silva",
+          email: "joao@email.com",
+          telefone: "11987654321",
+          bilhetes: ["015", "016"],
+          motivo: "Comprovante ilegível\nTelefone divergente",
+          apenasCorrecaoCadastro: false,
+          valorTotal: 20,
+        }}
+        onCorrigirDados={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/Por que foi recusada\?/i)).toBeInTheDocument();
+    expect(screen.getByText("Comprovante ilegível")).toBeInTheDocument();
+    expect(screen.getByText("Telefone divergente")).toBeInTheDocument();
+    expect(screen.queryByText(/Dica:/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Rifas: 015, 016 • Valor: R\$\s*20,00/i)).toBeInTheDocument();
   });
 });

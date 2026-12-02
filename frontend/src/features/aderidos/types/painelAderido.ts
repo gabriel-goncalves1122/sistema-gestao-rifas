@@ -36,6 +36,8 @@ export interface RifaAderido {
   pix_reference_id?: string | null;
   status_pagamento_banco?: string | null;
   comprador_id?: string | null;
+  valor_bruto?: number | null;
+  valor_pago?: number | null;
 }
 
 export type NotificacaoAderido = NotificacaoRifa;
@@ -47,6 +49,8 @@ export interface GrupoRifasRecusadas {
   data: string | null;
   motivo: string;
   bilhetes: string[];
+  valorTotal?: number;
+  comprovanteUrl?: string | null;
   apenasCorrecaoCadastro?: boolean;
 }
 
@@ -54,6 +58,9 @@ export interface DadosCorrecaoRecusa {
   nome: string;
   email: string;
   telefone: string;
+  arquivoComprovante?: File | null;
+  hashComprovante?: string | null;
+  mimeTypeComprovante?: string;
 }
 
 /**

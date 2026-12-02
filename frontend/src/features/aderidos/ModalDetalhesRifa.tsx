@@ -153,6 +153,7 @@ export function ModalDetalhesRifa({
                         fontWeight: 700,
                         fontSize: "0.88rem",
                         lineHeight: 1.35,
+                        whiteSpace: "pre-line",
                       }}
                     >
                       {rifa.motivo_recusa ||

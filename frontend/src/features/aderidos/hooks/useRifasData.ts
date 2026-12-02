@@ -13,6 +13,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 
 import { db } from "@/shared/config/firebase";
+import { storageService } from "@/shared/services/storageService";
 import { useAuthController } from "@/features/auth/hooks/useAuthController";
 import { useNotificacoes } from "@/shared/hooks/useNotificacoes";
 import { invalidarCachesTesourariaEAderido } from "@/shared/utils/cacheInvalidation";
@@ -285,9 +286,21 @@ export function useRifasData() {
         email: dadosAtualizados.email,
       });
       try {
+        let comprovanteUrl: string | undefined;
+        let hashComprovante: string | null | undefined;
+
+        if (dadosAtualizados.arquivoComprovante) {
+          comprovanteUrl = await storageService.uploadComprovante(
+            dadosAtualizados.arquivoComprovante,
+            dadosAtualizados.mimeTypeComprovante,
+          );
+          hashComprovante = dadosAtualizados.hashComprovante ?? null;
+        }
+
         await aderidoRifaService.corrigirDadosRifasRecusadas({
           numerosRifas: numeros,
           ...dadosSanitizados,
+          ...(comprovanteUrl ? { comprovanteUrl, hashComprovante } : {}),
         });
         return true;
       } catch {

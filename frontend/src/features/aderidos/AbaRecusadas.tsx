@@ -57,14 +57,19 @@ export function AbaRecusadas({
     }
   };
 
+  const totalRifas = gruposRecusados.reduce(
+    (soma, grupo) => soma + grupo.bilhetes.length,
+    0,
+  );
+
   return (
     <Box ref={inicioRef} tabIndex={-1} sx={{ outline: "none" }}>
       <Stack
         direction={{ xs: "column", sm: "row" }}
         justifyContent="space-between"
         alignItems={{ xs: "stretch", sm: "flex-start" }}
-        gap={2}
-        sx={{ mb: 3.5 }}
+        gap={1.5}
+        sx={{ mb: 3 }}
       >
         <Stack
           sx={{
@@ -73,23 +78,10 @@ export function AbaRecusadas({
               xs: `4px solid ${colors.verdeMedio}`,
               md: `5px solid ${colors.verdeMedio}`,
             },
-            gap: 0.65,
+            gap: 0.45,
             minWidth: 0,
           }}
         >
-          <Typography
-            sx={{
-              color: colors.verdeMedio,
-              fontWeight: 900,
-              textTransform: "uppercase",
-              letterSpacing: "0.08em",
-              fontSize: { xs: "0.7rem", md: "0.75rem" },
-              lineHeight: 1.2,
-            }}
-          >
-            Correção de dados
-          </Typography>
-
           <Typography
             component="h1"
             sx={{
@@ -106,13 +98,14 @@ export function AbaRecusadas({
           <Typography
             sx={{
               color: colors.cinzaTexto,
-              fontWeight: 650,
-              lineHeight: 1.45,
-              maxWidth: 560,
-              fontSize: { xs: "0.92rem", sm: "0.98rem" },
+              fontWeight: 700,
+              lineHeight: 1.4,
+              fontSize: { xs: "0.88rem", sm: "0.94rem" },
             }}
           >
-            Corrija os dados apontados para devolver a venda à análise.
+            {gruposRecusados.length === 0
+              ? "Nenhuma pendência para revisar."
+              : `${gruposRecusados.length} ${gruposRecusados.length === 1 ? "venda" : "vendas"} • ${totalRifas} ${totalRifas === 1 ? "rifa" : "rifas"} para revisar`}
           </Typography>
         </Stack>
 
@@ -136,22 +129,54 @@ export function AbaRecusadas({
         </Button>
       </Stack>
 
-      <Box
-        display="grid"
-        gridTemplateColumns="repeat(auto-fill, minmax(300px, 1fr))"
-        gap={3}
-      >
-        {gruposRecusados.map((grupo, idx) => (
-          <CardVendaRecusada
-            key={idx}
-            grupo={grupo}
-            onAbrirCorrecao={onAbrirCorrecao}
-            onSolicitarDesistencia={
-              onDesistirVenda ? setGrupoParaDesistir : undefined
-            }
-          />
-        ))}
-      </Box>
+      {gruposRecusados.length === 0 ? (
+        <Box
+          sx={{
+            p: 3,
+            borderRadius: 2.5,
+            bgcolor: colors.branco,
+            border: `1px solid ${colors.borda}`,
+            textAlign: "center",
+          }}
+        >
+          <Typography sx={{ fontWeight: 850, color: colors.pretoEsverdeado, mb: 0.5 }}>
+            Tudo em dia por aqui
+          </Typography>
+          <Typography variant="body2" sx={{ color: colors.cinzaTexto, mb: 2 }}>
+            Não há nenhuma venda recusada ou com correção pendente no momento.
+          </Typography>
+          <Button
+            variant="contained"
+            onClick={onVoltar}
+            sx={{
+              bgcolor: colors.verdeEscuro,
+              fontWeight: 850,
+              textTransform: "none",
+              borderRadius: 2,
+              "&:hover": { bgcolor: colors.pretoEsverdeado },
+            }}
+          >
+            Voltar às rifas
+          </Button>
+        </Box>
+      ) : (
+        <Box
+          display="grid"
+          gridTemplateColumns="repeat(auto-fill, minmax(310px, 1fr))"
+          gap={2.5}
+        >
+          {gruposRecusados.map((grupo, idx) => (
+            <CardVendaRecusada
+              key={idx}
+              grupo={grupo}
+              onAbrirCorrecao={onAbrirCorrecao}
+              onSolicitarDesistencia={
+                onDesistirVenda ? setGrupoParaDesistir : undefined
+              }
+            />
+          ))}
+        </Box>
+      )}
 
       <DialogConfirmarDesistencia
         grupo={grupoParaDesistir}

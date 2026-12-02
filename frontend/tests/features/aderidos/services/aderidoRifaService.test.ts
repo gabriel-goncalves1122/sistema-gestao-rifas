@@ -50,6 +50,29 @@ describe("Service: aderidoRifaService", () => {
     });
   });
 
+  it("Deve enviar comprovanteUrl e hashComprovante quando um novo comprovante for anexado", async () => {
+    vi.mocked(fetchAPI).mockResolvedValueOnce({ sucesso: true });
+
+    const resultado = await aderidoRifaService.corrigirDadosRifasRecusadas({
+      numerosRifas: ["015"],
+      nome: "Ana",
+      telefone: "(11) 99999-9999",
+      email: "ana@teste.com",
+      comprovanteUrl: "comprovantes/novo.pdf",
+      hashComprovante: "hash_novo",
+    });
+
+    expect(resultado).toBe(true);
+    expect(fetchAPI).toHaveBeenCalledWith("/rifas/corrigir-dados", "POST", {
+      nome: "Ana",
+      telefone: "(11) 99999-9999",
+      email: "ana@teste.com",
+      numerosRifas: ["015"],
+      comprovanteUrl: "comprovantes/novo.pdf",
+      hashComprovante: "hash_novo",
+    });
+  });
+
   it("Deve obter o relatório consolidado de vendas do aderido autenticado", async () => {
     const relatorioMock = {
       aderido: { nome: "Gabriel", email: "gabriel@unifei.br" },

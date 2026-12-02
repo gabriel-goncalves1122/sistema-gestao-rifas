@@ -53,6 +53,8 @@ describe("calcularMetricasConsolidadasAderido", () => {
     expect(grupoRecusado).toBeDefined();
     expect(grupoRecusado?.bilhetes).toEqual(["00004"]);
     expect(grupoRecusado?.motivo).toBe("Comprovante inválido");
+    expect(grupoRecusado?.valorTotal).toBe(10);
+    expect(grupoRecusado?.comprovanteUrl).toBeNull();
 
     const grupoApenasCorrecao = resultado.gruposRecusados.find(
       (g) => g.comprador === "Ana",
@@ -60,6 +62,8 @@ describe("calcularMetricasConsolidadasAderido", () => {
     expect(grupoApenasCorrecao).toBeDefined();
     expect(grupoApenasCorrecao?.bilhetes).toEqual(["00005"]);
     expect(grupoApenasCorrecao?.apenasCorrecaoCadastro).toBe(true);
+    expect(grupoApenasCorrecao?.comprovanteUrl).toBe("https://comprovante.jpg");
+    expect(grupoApenasCorrecao?.valorTotal).toBe(10);
   });
 
   it("Deve retornar contadores zerados para lista vazia", () => {

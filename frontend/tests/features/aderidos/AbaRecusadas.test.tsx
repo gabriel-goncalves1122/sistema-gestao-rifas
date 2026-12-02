@@ -29,9 +29,11 @@ describe("Componente: AbaRecusadas", () => {
     expect(
       screen.queryByText(/Vendas recusadas - ação necessária/i),
     ).not.toBeInTheDocument();
-    expect(screen.getByText(/Correção de dados/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Correção de dados/i)).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /Vendas recusadas/i })).toBeInTheDocument();
-    expect(screen.getByText(/Rifas para revisar/i)).toBeInTheDocument();
+    expect(screen.getByText(/1 venda • 2 rifas para revisar/i)).toBeInTheDocument();
+    expect(screen.getByText(/Rifas:/i)).toBeInTheDocument();
+    expect(screen.getByText(/R\$\s*20,00/i)).toBeInTheDocument();
 
     expect(screen.getByText("Gabriel Sampaio")).toBeInTheDocument();
     expect(screen.getByText(/Telefone divergente/i)).toBeInTheDocument();
@@ -65,7 +67,7 @@ describe("Componente: AbaRecusadas", () => {
     );
 
     const btnCorrigir = screen.getByRole("button", {
-      name: /Corrigir dados/i,
+      name: /Corrigir e reenviar/i,
     });
     expect(btnCorrigir).toHaveStyle({ backgroundColor: "#063D31" });
 
@@ -147,5 +149,39 @@ describe("Componente: AbaRecusadas", () => {
 
     expect(mockDesistir).toHaveBeenCalledTimes(1);
     expect(mockDesistir).toHaveBeenCalledWith(["015", "016"]);
+  });
+
+  it("Deve exibir estado vazio quando não houver vendas recusadas", () => {
+    render(
+      <AbaRecusadas
+        gruposRecusados={[]}
+        onVoltar={vi.fn()}
+        onAbrirCorrecao={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/Tudo em dia por aqui/i)).toBeInTheDocument();
+  });
+
+  it("Deve renderizar múltiplos motivos de recusa em lista de tópicos e exibir status do comprovante", () => {
+    render(
+      <AbaRecusadas
+        gruposRecusados={[
+          {
+            ...mockGrupos[0],
+            motivo: "Comprovante ilegível\nValor divergente",
+            comprovanteUrl: undefined,
+            valorTotal: 25,
+          },
+        ]}
+        onVoltar={vi.fn()}
+        onAbrirCorrecao={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Comprovante ilegível")).toBeInTheDocument();
+    expect(screen.getByText("Valor divergente")).toBeInTheDocument();
+    expect(screen.getByText(/Sem comprovante/i)).toBeInTheDocument();
+    expect(screen.getByText(/R\$\s*25,00/i)).toBeInTheDocument();
   });
 });

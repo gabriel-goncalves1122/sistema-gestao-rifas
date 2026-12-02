@@ -2,7 +2,7 @@
 // ARQUIVO: frontend/src/features/aderidos/components/checkout/CheckoutComprovanteUpload.tsx
 // ============================================================================
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
@@ -27,20 +27,43 @@ interface CheckoutComprovanteUploadProps {
   arquivoSelecionado: File | null;
   onArquivoValido: (arquivo: File | null, resultado: ResultadoValidacaoArquivo | null) => void;
   disabled?: boolean;
+  label?: string;
+  textoBotao?: string;
 }
 
 export function CheckoutComprovanteUpload({
   arquivoSelecionado,
   onArquivoValido,
   disabled = false,
+  label = "Comprovante de pagamento (PDF ou Imagem)",
+  textoBotao = "Clique para anexar comprovante",
 }: CheckoutComprovanteUploadProps) {
   const [validando, setValidando] = useState(false);
   const [erroValidacao, setErroValidacao] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [ehPdf, setEhPdf] = useState(false);
 
+  useEffect(() => {
+    if (!arquivoSelecionado) {
+      setPreviewUrl((atual) => {
+        if (atual) URL.revokeObjectURL(atual);
+        return null;
+      });
+      setEhPdf(false);
+    }
+  }, [arquivoSelecionado]);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
+
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
+    event.target.value = "";
     if (!file) return;
 
     setValidando(true);
@@ -97,7 +120,7 @@ export function CheckoutComprovanteUpload({
           mb: 0.75,
         }}
       >
-        Comprovante de pagamento (PDF ou Imagem)
+        {label}
       </Typography>
 
       {!arquivoSelecionado ? (
@@ -132,7 +155,7 @@ export function CheckoutComprovanteUpload({
             },
           }}
         >
-          {validando ? "Validando arquivo..." : "Clique para anexar comprovante"}
+          {validando ? "Validando arquivo..." : textoBotao}
           <input
             hidden
             type="file"
