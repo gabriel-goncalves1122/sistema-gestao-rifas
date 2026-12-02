@@ -57,6 +57,16 @@ export class CorrecaoDadosRifasService {
     const nomeLimpo = String(dadosAtualizados.nome).trim();
     const telefoneLimpo = String(dadosAtualizados.telefone).trim();
     const emailLimpo = String(dadosAtualizados.email || "").trim() || null;
+    const comprovanteUrlLimpo =
+      typeof dadosAtualizados.comprovanteUrl === "string" &&
+      dadosAtualizados.comprovanteUrl.trim().length > 0
+        ? dadosAtualizados.comprovanteUrl.trim()
+        : null;
+    const hashComprovanteLimpo =
+      typeof dadosAtualizados.hashComprovante === "string" &&
+      dadosAtualizados.hashComprovante.trim().length > 0
+        ? dadosAtualizados.hashComprovante.trim()
+        : null;
     const agora = new Date().toISOString();
     let atualizadas = 0;
 
@@ -103,12 +113,26 @@ export class CorrecaoDadosRifasService {
           }
         }
 
+        const deveAtualizarComprovante = eraRecusado && Boolean(comprovanteUrlLimpo);
+        const deveMarcarEmAnaliseNoBanco =
+          eraRecusado &&
+          (bilhete.status_pagamento_banco === "DECLINED" ||
+            (deveAtualizarComprovante &&
+              (!bilhete.status_pagamento_banco ||
+                bilhete.status_pagamento_banco === "WAITING")));
+
         const payload: Partial<Bilhete> = {
           comprador_nome: nomeLimpo,
           comprador_telefone: telefoneLimpo,
           comprador_email: emailLimpo,
           motivo_recusa: null,
           correcao_pendente: null,
+          ...(deveAtualizarComprovante && comprovanteUrlLimpo
+            ? {
+                comprovante_url: comprovanteUrlLimpo,
+                analise_ocr: null,
+              }
+            : {}),
           ...(eraRecusado
             ? {
                 status: "pendente",
@@ -117,7 +141,7 @@ export class CorrecaoDadosRifasService {
                 validado_por: null,
                 log_automacao: null,
                 data_reserva: agora,
-                ...(bilhete.status_pagamento_banco === "DECLINED"
+                ...(deveMarcarEmAnaliseNoBanco
                   ? { status_pagamento_banco: "IN_ANALYSIS" }
                   : {}),
               }
@@ -165,6 +189,12 @@ export class CorrecaoDadosRifasService {
         const dadosPag = pagSnap.data() || {};
         const eraRecusado = pixOrderIdsRecusados.has(orderId);
         const pagRef = pagSnap.ref || db.collection("pagamentos_pix").doc(orderId);
+        const deveAtualizarComprovantePag = eraRecusado && Boolean(comprovanteUrlLimpo);
+        const deveReanalisarNoBanco =
+          dadosPag.status_pagamento_banco === "DECLINED" ||
+          (deveAtualizarComprovantePag &&
+            (!dadosPag.status_pagamento_banco ||
+              dadosPag.status_pagamento_banco === "WAITING"));
 
         transaction.update(pagRef, {
           comprador_nome: nomeLimpo,
@@ -172,12 +202,19 @@ export class CorrecaoDadosRifasService {
           comprador_email: emailLimpo,
           motivo_recusa: null,
           motivo_negacao: null,
+          ...(deveAtualizarComprovantePag && comprovanteUrlLimpo
+            ? {
+                comprovante_url: comprovanteUrlLimpo,
+                hash_comprovante: hashComprovanteLimpo,
+                analise_ocr: null,
+              }
+            : {}),
           ...(eraRecusado
             ? {
                 status_validacao: "pendente",
                 validado_em: null,
                 validado_por: null,
-                ...(dadosPag.status_pagamento_banco === "DECLINED"
+                ...(deveReanalisarNoBanco
                   ? { status_pagamento_banco: "IN_ANALYSIS" }
                   : {}),
               }

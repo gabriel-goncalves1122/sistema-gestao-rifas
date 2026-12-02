@@ -125,11 +125,14 @@ export class CorrecaoRifasRepository {
           comprador_telefone: telefoneLimpo,
           comprador_email: emailLimpo,
           comprovante_url: params.dados.comprovanteUrl,
+          analise_ocr: null,
           motivo_recusa: null,
           correcao_pendente: null,
           log_automacao: null,
           data_reserva: params.agora,
-          ...(dados.status_pagamento_banco === "DECLINED"
+          ...(dados.status_pagamento_banco === "DECLINED" ||
+          dados.status_pagamento_banco === "WAITING" ||
+          !dados.status_pagamento_banco
             ? { status_pagamento_banco: "IN_ANALYSIS" }
             : {}),
         });
@@ -154,12 +157,16 @@ export class CorrecaoRifasRepository {
           comprador_telefone: telefoneLimpo,
           comprador_email: emailLimpo,
           comprovante_url: params.dados.comprovanteUrl,
+          hash_comprovante: params.dados.hashComprovante || null,
+          analise_ocr: null,
           status_validacao: "pendente",
           validado_em: null,
           validado_por: null,
           motivo_recusa: null,
           motivo_negacao: null,
-          ...(dadosPag.status_pagamento_banco === "DECLINED"
+          ...(dadosPag.status_pagamento_banco === "DECLINED" ||
+          dadosPag.status_pagamento_banco === "WAITING" ||
+          !dadosPag.status_pagamento_banco
             ? { status_pagamento_banco: "IN_ANALYSIS" }
             : {}),
         });

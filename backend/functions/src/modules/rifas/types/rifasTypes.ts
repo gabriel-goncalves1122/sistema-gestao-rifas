@@ -15,12 +15,15 @@ export interface DadosCorrecaoRifas {
   telefone: string;
   email: string;
   comprovanteUrl: string;
+  hashComprovante?: string | null;
 }
 
 export interface DadosCorrecaoDadosRifas {
   nome: string;
   telefone: string;
   email?: string;
+  comprovanteUrl?: string;
+  hashComprovante?: string | null;
 }
 
 export interface AderidoRifasContexto {

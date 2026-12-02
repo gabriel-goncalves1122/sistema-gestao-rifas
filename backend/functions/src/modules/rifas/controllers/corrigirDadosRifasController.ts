@@ -9,16 +9,34 @@ import { RifasService } from "../rifasService";
 export async function corrigirDadosRifas(req: AuthRequest, res: Response) {
   try {
     const emailLogado = req.user?.email;
-    const { numerosRifas, nome, telefone, email } = req.body;
+    const {
+      numerosRifas,
+      nome,
+      telefone,
+      email,
+      comprovanteUrl,
+      hashComprovante,
+    } = req.body;
 
     if (!emailLogado) {
       return res.status(401).json({ error: "Utilizador não autenticado." });
     }
 
+    const comprovanteLimpo =
+      typeof comprovanteUrl === "string" && comprovanteUrl.trim().length > 0
+        ? comprovanteUrl.trim()
+        : undefined;
+    const hashLimpo =
+      typeof hashComprovante === "string" && hashComprovante.trim().length > 0
+        ? hashComprovante.trim()
+        : undefined;
+
     await RifasService.corrigirDadosRifasRecusadas(emailLogado, numerosRifas, {
       nome,
       telefone,
       email,
+      ...(comprovanteLimpo ? { comprovanteUrl: comprovanteLimpo } : {}),
+      ...(comprovanteLimpo && hashLimpo ? { hashComprovante: hashLimpo } : {}),
     });
 
     return res.status(200).json({

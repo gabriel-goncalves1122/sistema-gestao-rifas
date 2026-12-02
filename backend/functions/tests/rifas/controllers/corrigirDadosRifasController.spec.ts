@@ -55,6 +55,34 @@ describe("Controller: corrigirDadosRifas", () => {
     });
   });
 
+  it("Deve repassar comprovanteUrl e hashComprovante quando enviados no body", async () => {
+    req.body = {
+      numerosRifas: ["001"],
+      nome: "Maria",
+      telefone: "35999990000",
+      email: "maria@teste.com",
+      comprovanteUrl: "comprovantes/novo.pdf",
+      hashComprovante: "sha256_novo",
+    };
+
+    mockCorrigirDadosRifasRecusadas.mockResolvedValueOnce(true);
+
+    await corrigirDadosRifas(req as AuthRequest, res as Response);
+
+    expect(mockCorrigirDadosRifasRecusadas).toHaveBeenCalledWith(
+      "teste@teste.com",
+      ["001"],
+      {
+        nome: "Maria",
+        telefone: "35999990000",
+        email: "maria@teste.com",
+        comprovanteUrl: "comprovantes/novo.pdf",
+        hashComprovante: "sha256_novo",
+      },
+    );
+    expect(res.status).toHaveBeenCalledWith(200);
+  });
+
   it("Deve retornar 400 para dados incompletos", async () => {
     mockCorrigirDadosRifasRecusadas.mockRejectedValueOnce(
       new Error("INVALID_DATA"),

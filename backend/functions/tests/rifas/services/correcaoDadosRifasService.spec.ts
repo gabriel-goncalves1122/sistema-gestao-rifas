@@ -14,6 +14,14 @@ jest.mock("firebase-admin", () => ({
         };
       }
 
+      if (nome === "pagamentos_pix") {
+        return {
+          doc: (id: string) => ({ id }),
+          where: jest.fn().mockReturnThis(),
+          limit: jest.fn().mockReturnThis(),
+        };
+      }
+
       return { doc: (id: string) => ({ id }) };
     }),
     runTransaction: mockRunTransaction,
@@ -29,6 +37,7 @@ import { CorrecaoDadosRifasService } from "../../../src/modules/rifas/services/c
 describe("Service: CorrecaoDadosRifasService", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockTransactionGet.mockReset();
     mockObterContextoAderidoPorEmail.mockResolvedValue({
       idAderido: "ADERIDO_001",
     });
@@ -181,5 +190,102 @@ describe("Service: CorrecaoDadosRifasService", () => {
       },
     );
     expect(mockRunTransaction).toHaveBeenCalledTimes(1);
+  });
+
+  it("Deve atualizar comprovante, hash e limpar analise_ocr quando novo comprovante for enviado em rifa recusada", async () => {
+    mockTransactionGet
+      .mockResolvedValueOnce({
+        exists: true,
+        data: () => ({
+          numero: "001",
+          vendedor_id: "ADERIDO_001",
+          pix_order_id: "RIFA123",
+          status: "recusado",
+          status_pagamento_banco: "DECLINED",
+          comprovante_url: "comprovantes/antigo.jpg",
+        }),
+      })
+      .mockResolvedValueOnce({
+        empty: false,
+        docs: [
+          {
+            exists: true,
+            id: "PAG_001",
+            ref: { id: "PAG_001" },
+            data: () => ({
+              status_pagamento_banco: "DECLINED",
+              comprovante_url: "comprovantes/antigo.jpg",
+            }),
+          },
+        ],
+      });
+
+    const sucesso = await CorrecaoDadosRifasService.corrigirDadosRifasRecusadas(
+      "aderido@teste.com",
+      ["001"],
+      {
+        nome: "Comprador Atualizado",
+        email: "comprador@teste.com",
+        telefone: "35999990000",
+        comprovanteUrl: "comprovantes/novo.jpg",
+        hashComprovante: "hash_novo_123",
+      },
+    );
+
+    expect(sucesso).toBe(true);
+    expect(mockTransactionUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "001" }),
+      expect.objectContaining({
+        status: "pendente",
+        status_pagamento_banco: "IN_ANALYSIS",
+        comprovante_url: "comprovantes/novo.jpg",
+        analise_ocr: null,
+        motivo_recusa: null,
+      }),
+    );
+    expect(mockTransactionUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "PAG_001" }),
+      expect.objectContaining({
+        comprovante_url: "comprovantes/novo.jpg",
+        hash_comprovante: "hash_novo_123",
+        analise_ocr: null,
+        status_validacao: "pendente",
+        status_pagamento_banco: "IN_ANALYSIS",
+      }),
+    );
+  });
+
+  it("Deve ignorar comprovanteUrl quando bilhete já estiver pago (correcao_pendente)", async () => {
+    mockTransactionGet.mockResolvedValueOnce({
+      exists: true,
+      data: () => ({
+        numero: "001",
+        vendedor_id: "ADERIDO_001",
+        status: "pago",
+        correcao_pendente: true,
+        comprovante_url: "comprovantes/original.jpg",
+      }),
+    });
+
+    await CorrecaoDadosRifasService.corrigirDadosRifasRecusadas(
+      "aderido@teste.com",
+      ["001"],
+      {
+        nome: "Comprador Corrigido",
+        telefone: "35999990000",
+        comprovanteUrl: "comprovantes/tentativa.jpg",
+      },
+    );
+
+    expect(mockTransactionUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "001" }),
+      {
+        comprador_nome: "Comprador Corrigido",
+        comprador_telefone: "35999990000",
+        comprador_email: null,
+        motivo_recusa: null,
+        correcao_pendente: null,
+      },
+    );
   });
 });
