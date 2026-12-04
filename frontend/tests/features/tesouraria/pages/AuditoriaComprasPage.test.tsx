@@ -154,7 +154,7 @@ describe("Página <AuditoriaComprasPage />", () => {
     renderPage();
 
     const busca = await screen.findByPlaceholderText(
-      /buscar por nome do comprador ou nº da rifa/i,
+      /buscar por comprador, aderido ou nº da rifa/i,
     );
 
     // Chips de status não devem existir (tela exclusiva de compras pagas)
@@ -173,7 +173,7 @@ describe("Página <AuditoriaComprasPage />", () => {
     renderPage();
 
     const busca = await screen.findByPlaceholderText(
-      /buscar por nome do comprador ou nº da rifa/i,
+      /buscar por comprador, aderido ou nº da rifa/i,
     );
 
     fireEvent.change(busca, { target: { value: "compra inexistente" } });
@@ -189,7 +189,7 @@ describe("Página <AuditoriaComprasPage />", () => {
 
     expect(
       await screen.findByPlaceholderText(
-        /buscar por nome do comprador ou nº da rifa/i,
+        /buscar por comprador, aderido ou nº da rifa/i,
       ),
     ).toBeInTheDocument();
     expect(
@@ -374,5 +374,56 @@ describe("Página <AuditoriaComprasPage />", () => {
     expect(
       await screen.findByText("E-mail de comprovante reenviado."),
     ).toBeInTheDocument();
+  });
+
+  it("Deve destacar bilhete buscado mesmo após o limite de 5 chips e localizar por aderido", async () => {
+    vi.mocked(
+      auditoriaComprasService.buscarHistoricoDetalhado,
+    ).mockResolvedValueOnce([
+      {
+        ...historicoMock[0],
+        id: "comprador_grande",
+        compradorNome: "Carlos Grande",
+        vendedorNome: "Aderido Especial",
+        bilhetes: ["00001", "00002", "00003", "00004", "00005", "00006", "08459"],
+        valorTotal: 70,
+      },
+    ]);
+
+    renderPage();
+
+    const busca = await screen.findByPlaceholderText(
+      /buscar por comprador, aderido ou nº da rifa/i,
+    );
+
+    // Sem busca, 08459 fica oculto em "+ 2"
+    expect(screen.queryByText("08459")).not.toBeInTheDocument();
+    expect(screen.getByText("+ 2")).toBeInTheDocument();
+
+    // Com busca "08459", o chip deve aparecer imediatamente
+    fireEvent.change(busca, { target: { value: "08459" } });
+    expect(await screen.findByText("08459")).toBeInTheDocument();
+
+    // Também localiza pelo nome do aderido
+    fireEvent.change(busca, { target: { value: "Aderido Especial" } });
+    expect(screen.getByText("Carlos Grande")).toBeInTheDocument();
+  });
+
+  it("Deve exibir alerta de erro com botão Tentar novamente quando o carregamento falhar", async () => {
+    vi.mocked(
+      auditoriaComprasService.buscarHistoricoDetalhado,
+    )
+      .mockRejectedValueOnce(new Error("Falha de rede"))
+      .mockResolvedValueOnce(historicoMock);
+
+    renderPage();
+
+    expect(
+      await screen.findByText(/Não foi possível carregar o histórico de compras/i),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /tentar novamente/i }));
+
+    expect(await screen.findByText("Maria Souza")).toBeInTheDocument();
   });
 });

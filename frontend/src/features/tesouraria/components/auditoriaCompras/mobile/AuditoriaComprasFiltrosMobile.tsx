@@ -1,5 +1,6 @@
 import CloseIcon from "@mui/icons-material/Close";
 import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
+import RefreshIcon from "@mui/icons-material/Refresh";
 import SearchIcon from "@mui/icons-material/Search";
 import {
   IconButton,
@@ -23,8 +24,10 @@ import { colors } from "@/shared/tokens/colors";
 export function AuditoriaComprasFiltrosMobile({
   filtros,
   possuiResultados,
+  atualizando = false,
   onChangeFiltros,
   onExportarCsv,
+  onAtualizar,
 }: AuditoriaComprasFiltrosProps) {
   return (
     <Paper
@@ -48,7 +51,7 @@ export function AuditoriaComprasFiltrosMobile({
           <TextField
             fullWidth
             size="small"
-            placeholder="Buscar por nome do comprador ou nº da rifa..."
+            placeholder="Buscar por comprador, aderido ou nº da rifa..."
             value={filtros.busca}
             onChange={(event) =>
               onChangeFiltros({ ...filtros, busca: event.target.value })
@@ -72,6 +75,26 @@ export function AuditoriaComprasFiltrosMobile({
               ) : undefined,
             }}
           />
+
+          {onAtualizar && (
+            <Tooltip title="Atualizar histórico">
+              <span>
+                <IconButton
+                  aria-label="Atualizar histórico"
+                  disabled={atualizando}
+                  onClick={onAtualizar}
+                  sx={{
+                    border: "1px solid rgba(6, 61, 49, 0.24)",
+                    color: colors.verdeEscuro,
+                    borderRadius: 2,
+                    "&:hover": { bgcolor: "rgba(11, 122, 97, 0.08)" },
+                  }}
+                >
+                  <RefreshIcon fontSize="small" />
+                </IconButton>
+              </span>
+            </Tooltip>
+          )}
 
           <Tooltip title="Exportar CSV">
             <span>

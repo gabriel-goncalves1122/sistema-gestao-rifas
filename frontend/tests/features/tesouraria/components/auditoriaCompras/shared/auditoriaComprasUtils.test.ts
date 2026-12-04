@@ -7,8 +7,10 @@ import {
 import { criarCsvAuditoriaCompras } from "@/features/tesouraria/utils/auditoriaComprasExportUtils";
 import {
   FILTROS_AUDITORIA_COMPRAS_VAZIOS,
+  bilheteCorrespondeBusca,
   filtrarComprasAuditaveis,
   filtrosAuditoriaAtivos,
+  organizarChipsBilhetesVisiveis,
   origemLabelAuditoria,
 } from "@/features/tesouraria/utils/auditoriaComprasFiltrosUtils";
 import {
@@ -232,5 +234,22 @@ describe("Utils: histórico de auditoria", () => {
     expect(origemSxAuditoria("PIX")).toBeDefined();
     expect(origemSxAuditoria("COMPROVANTE")).toBeDefined();
     expect(correcaoPendenteSxAuditoria()).toBeDefined();
+  });
+
+  it("Deve buscar pelo nome do vendedor (aderido) e priorizar chip do bilhete buscado dentro do limite", () => {
+    const porVendedor = filtrarComprasAuditaveis(compras, {
+      ...FILTROS_AUDITORIA_COMPRAS_VAZIOS,
+      busca: "Ana Vendedora",
+    });
+    expect(porVendedor).toHaveLength(1);
+    expect(porVendedor[0].compradorNome).toBe("Maria Souza");
+
+    const listaGrande = ["00001", "00002", "00003", "00004", "00005", "00006", "08459"];
+    const chips = organizarChipsBilhetesVisiveis(listaGrande, "08459", 5);
+    expect(chips.visiveis).toHaveLength(5);
+    expect(chips.visiveis[0]).toBe("08459");
+    expect(chips.ocultos).toBe(2);
+    expect(bilheteCorrespondeBusca("08459", "8459")).toBe(true);
+    expect(bilheteCorrespondeBusca("00001", "08459")).toBe(false);
   });
 });

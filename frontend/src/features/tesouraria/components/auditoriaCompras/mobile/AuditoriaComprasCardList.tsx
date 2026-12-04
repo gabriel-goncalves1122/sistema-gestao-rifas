@@ -29,6 +29,8 @@ export interface AuditoriaComprasCardListProps {
   onNegar?: (compra: TransacaoTesouraria) => void;
   /** ID da transação em processamento */
   processandoAcaoId?: string | null;
+  /** Termo atual da busca para priorizar e destacar o bilhete pesquisado */
+  termoBusca?: string;
 }
 
 /**
@@ -48,6 +50,7 @@ export function AuditoriaComprasCardList({
   onAceitar,
   onNegar,
   processandoAcaoId,
+  termoBusca,
 }: AuditoriaComprasCardListProps) {
   const {
     itensVisiveis: comprasVisiveis,
@@ -73,6 +76,7 @@ export function AuditoriaComprasCardList({
           onAceitar={onAceitar}
           onNegar={onNegar}
           processandoAcaoId={processandoAcaoId}
+          termoBusca={termoBusca}
         />
       ))}
 

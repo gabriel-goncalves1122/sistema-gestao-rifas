@@ -1,5 +1,6 @@
 import CloseIcon from "@mui/icons-material/Close";
 import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
+import RefreshIcon from "@mui/icons-material/Refresh";
 import SearchIcon from "@mui/icons-material/Search";
 import {
   Box,
@@ -27,9 +28,11 @@ export function AuditoriaComprasFiltrosDesktop({
   filtros,
   filtrosAtivos,
   possuiResultados,
+  atualizando = false,
   onChangeFiltros,
   onLimparFiltros,
   onExportarCsv,
+  onAtualizar,
 }: AuditoriaComprasFiltrosProps) {
   return (
     <Paper
@@ -65,7 +68,7 @@ export function AuditoriaComprasFiltrosDesktop({
             <Typography
               sx={{ color: colors.cinzaTexto, fontSize: "0.82rem", mt: 0.25 }}
             >
-              Localize uma compra paga pelo nome do comprador ou número da rifa.
+              Localize uma compra paga pelo nome do comprador, aderido ou número da rifa.
             </Typography>
           </Box>
 
@@ -88,6 +91,31 @@ export function AuditoriaComprasFiltrosDesktop({
                 }}
               >
                 Limpar filtros
+              </Button>
+            )}
+
+            {onAtualizar && (
+              <Button
+                size="small"
+                variant="outlined"
+                startIcon={<RefreshIcon fontSize="small" />}
+                onClick={onAtualizar}
+                disabled={atualizando}
+                sx={{
+                  borderRadius: 2,
+                  color: colors.verdeEscuro,
+                  borderColor: "rgba(6, 61, 49, 0.24)",
+                  fontWeight: 850,
+                  textTransform: "none",
+                  fontSize: "0.82rem",
+                  px: 1.35,
+                  "&:hover": {
+                    borderColor: colors.verdeEscuro,
+                    bgcolor: "rgba(11, 122, 97, 0.06)",
+                  },
+                }}
+              >
+                {atualizando ? "Atualizando..." : "Atualizar"}
               </Button>
             )}
 
@@ -118,7 +146,7 @@ export function AuditoriaComprasFiltrosDesktop({
         <TextField
           fullWidth
           size="small"
-          placeholder="Buscar por nome do comprador ou nº da rifa..."
+          placeholder="Buscar por comprador, aderido ou nº da rifa..."
           value={filtros.busca}
           onChange={(event) =>
             onChangeFiltros({ ...filtros, busca: event.target.value })

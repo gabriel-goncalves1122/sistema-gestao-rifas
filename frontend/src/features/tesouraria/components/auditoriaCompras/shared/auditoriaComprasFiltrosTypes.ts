@@ -13,6 +13,8 @@ export interface AuditoriaComprasFiltrosProps {
   filtrosAtivos: boolean;
   /** Indica se a lista filtrada possui pelo menos um resultado */
   possuiResultados: boolean;
+  /** Indica se uma atualização manual ou em segundo plano está em andamento */
+  atualizando?: boolean;
   /** Contagens consolidadas por status, canal e pendência para os badges dos chips */
   contagens?: ContagensAuditoriaCompras;
   /** Callback disparado ao alterar qualquer filtro */
@@ -21,4 +23,6 @@ export interface AuditoriaComprasFiltrosProps {
   onLimparFiltros: () => void;
   /** Callback para exportar as compras filtradas em CSV */
   onExportarCsv: () => void;
+  /** Callback opcional para atualizar o histórico diretamente do servidor */
+  onAtualizar?: () => void;
 }

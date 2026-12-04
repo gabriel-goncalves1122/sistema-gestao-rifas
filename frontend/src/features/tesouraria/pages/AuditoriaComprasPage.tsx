@@ -1,4 +1,4 @@
-import { Box, CircularProgress } from "@mui/material";
+import { Alert, Box, Button, CircularProgress } from "@mui/material";
 
 import { FeedbackSnackbar } from "@/shared/components/FeedbackSnackbar";
 import { ModalImagemPix } from "@/shared/components/ModalImagemPix";
@@ -25,7 +25,9 @@ export function AuditoriaComprasPage() {
   const { isMobile } = useTesourariaLayout();
   const {
     carregando,
-    carregarHistorico,
+    atualizando,
+    erroCarregamento,
+    recarregarHistorico,
     filtros,
     comprasFiltradas,
     resumo,
@@ -70,14 +72,33 @@ export function AuditoriaComprasPage() {
         filtros={filtros}
         filtrosAtivos={filtrosAtivos}
         possuiResultados={possuiResultados}
+        atualizando={atualizando}
         contagens={contagens}
         onChangeFiltros={setFiltros}
         onLimparFiltros={limparFiltros}
         onExportarCsv={baixarCSV}
+        onAtualizar={recarregarHistorico}
       />
       <AuditoriaComprasResumo resumo={resumo} />
 
-      {comprasFiltradas.length === 0 ? (
+      {erroCarregamento ? (
+        <Alert
+          severity="error"
+          sx={{ borderRadius: 2.5, mb: 2 }}
+          action={
+            <Button
+              color="inherit"
+              size="small"
+              onClick={() => void recarregarHistorico()}
+              sx={{ fontWeight: 800, textTransform: "none" }}
+            >
+              Tentar novamente
+            </Button>
+          }
+        >
+          Não foi possível carregar o histórico de compras. Verifique sua conexão e tente novamente.
+        </Alert>
+      ) : comprasFiltradas.length === 0 ? (
         <AuditoriaComprasEmptyState />
       ) : isMobile ? (
         <AuditoriaComprasCardList
@@ -87,6 +108,7 @@ export function AuditoriaComprasPage() {
           onVerDetalhes={abrirDetalhes}
           onReenviarEmailComprovante={reenviarEmailComprovante}
           reenviandoEmailComprovanteId={reenviandoEmailComprovanteId}
+          termoBusca={filtros.busca}
         />
       ) : (
         <AuditoriaComprasTable
@@ -96,6 +118,7 @@ export function AuditoriaComprasPage() {
           onVerDetalhes={abrirDetalhes}
           onReenviarEmailComprovante={reenviarEmailComprovante}
           reenviandoEmailComprovanteId={reenviandoEmailComprovanteId}
+          termoBusca={filtros.busca}
         />
       )}
 

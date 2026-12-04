@@ -169,12 +169,83 @@ function compraPossuiBilheteExato(
 }
 
 /**
- * Avalia se os dados da compra atendem ao termo de busca restrito exclusivamente
- * ao nome do comprador (`compradorNome`) ou número da rifa (`bilhetes`).
+ * Verifica se um bilhete específico corresponde ao termo numérico digitado na busca.
+ *
+ * @param {string} bilhete - Número do bilhete (ex: '08459').
+ * @param {string} [termoBusca] - Termo de busca digitado pelo usuário.
+ * @returns {boolean} `true` quando há correspondência numérica (exata ou parcial).
+ */
+export function bilheteCorrespondeBusca(
+  bilhete: string,
+  termoBusca?: string,
+): boolean {
+  const termoNumerico = somenteNumeros(termoBusca);
+  if (!termoNumerico) return false;
+
+  const digitosBilhete = somenteNumeros(bilhete);
+  if (!digitosBilhete) return false;
+
+  const numeroBuscado = Number(termoNumerico);
+  return (
+    digitosBilhete.includes(termoNumerico) ||
+    (!Number.isNaN(numeroBuscado) && Number(digitosBilhete) === numeroBuscado)
+  );
+}
+
+/**
+ * Seleciona os chips visíveis de bilhetes dentro do limite da UI, priorizando os
+ * bilhetes que correspondem à busca numérica para nunca escondê-los atrás de `+ N`.
+ *
+ * @param {string[]} bilhetes - Lista completa de bilhetes da compra.
+ * @param {string | undefined} termoBusca - Termo atual da caixa de busca.
+ * @param {number} limite - Quantidade máxima de chips exibidos diretamente.
+ * @returns {{ visiveis: string[]; ocultos: number }} Chips priorizados e contagem oculta.
+ */
+export function organizarChipsBilhetesVisiveis(
+  bilhetes: string[],
+  termoBusca: string | undefined,
+  limite: number,
+): { visiveis: string[]; ocultos: number } {
+  const termoNumerico = somenteNumeros(termoBusca);
+  if (!termoNumerico || bilhetes.length <= limite) {
+    const visiveis = bilhetes.slice(0, limite);
+    return {
+      visiveis,
+      ocultos: Math.max(0, bilhetes.length - visiveis.length),
+    };
+  }
+
+  const numeroBuscado = Number(termoNumerico);
+  const pontuacao = (bilhete: string): number => {
+    const digitos = somenteNumeros(bilhete);
+    if (!digitos) return 0;
+    if (
+      digitos === termoNumerico ||
+      (!Number.isNaN(numeroBuscado) && Number(digitos) === numeroBuscado)
+    ) {
+      return 2;
+    }
+    if (digitos.includes(termoNumerico)) {
+      return 1;
+    }
+    return 0;
+  };
+
+  const ordenados = [...bilhetes].sort((a, b) => pontuacao(b) - pontuacao(a));
+  const visiveis = ordenados.slice(0, limite);
+  return {
+    visiveis,
+    ocultos: Math.max(0, bilhetes.length - visiveis.length),
+  };
+}
+
+/**
+ * Avalia se os dados da compra atendem ao termo de busca pelo nome do comprador
+ * (`compradorNome`), nome do vendedor/aderido (`vendedorNome`) ou número da rifa (`bilhetes`).
  *
  * @param {TransacaoTesouraria} compra - Transação de compra.
  * @param {string} busca - Termo digitado na caixa de busca.
- * @returns {boolean} `true` se corresponder ao nome do comprador ou a um bilhete da compra.
+ * @returns {boolean} `true` se corresponder ao comprador, vendedor ou a um bilhete da compra.
  */
 function compraPassaBusca(compra: TransacaoTesouraria, busca: string): boolean {
   const termo = normalizarTexto(busca);
@@ -183,21 +254,18 @@ function compraPassaBusca(compra: TransacaoTesouraria, busca: string): boolean {
   if (!termo && !termoNumerico) return true;
 
   const nomeCompradorNormalizado = normalizarTexto(compra.compradorNome);
-  const passaNomeComprador =
-    termo.length > 0 && nomeCompradorNormalizado.includes(termo);
+  const nomeVendedorNormalizado = normalizarTexto(compra.vendedorNome);
+  const passaNome =
+    termo.length > 0 &&
+    (nomeCompradorNormalizado.includes(termo) ||
+      nomeVendedorNormalizado.includes(termo));
 
-  if (passaNomeComprador) return true;
+  if (passaNome) return true;
 
   if (termoNumerico.length > 0) {
-    const numeroBuscado = Number(termoNumerico);
-    return compra.bilhetes.some((bilhete) => {
-      const digitosBilhete = somenteNumeros(bilhete);
-      if (!digitosBilhete) return false;
-      return (
-        digitosBilhete.includes(termoNumerico) ||
-        (!Number.isNaN(numeroBuscado) && Number(digitosBilhete) === numeroBuscado)
-      );
-    });
+    return compra.bilhetes.some((bilhete) =>
+      bilheteCorrespondeBusca(bilhete, termoNumerico),
+    );
   }
 
   return false;

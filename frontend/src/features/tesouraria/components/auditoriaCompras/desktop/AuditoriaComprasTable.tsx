@@ -19,6 +19,11 @@ import { TransacaoTesouraria } from "../../../types/auditoriaCompras";
 import { AuditoriaCompraActions } from "../shared/AuditoriaCompraActions";
 import { AuditoriaCorrecaoChip } from "../shared/AuditoriaCorrecaoChip";
 import {
+  bilheteCorrespondeBusca,
+  organizarChipsBilhetesVisiveis,
+  origemLabelAuditoria,
+} from "../../../utils/auditoriaComprasFiltrosUtils";
+import {
   formatarTelefone,
   formatarDataCurta,
   formatarMoeda,
@@ -44,6 +49,8 @@ export interface AuditoriaComprasTableProps {
   onReenviarEmailComprovante: (compra: TransacaoTesouraria) => void;
   /** ID da compra atualmente em processamento de reenvio de e-mail */
   reenviandoEmailComprovanteId?: string | null;
+  /** Termo atual da busca para priorizar e destacar o bilhete pesquisado */
+  termoBusca?: string;
 }
 
 /**
@@ -61,6 +68,7 @@ export function AuditoriaComprasTable({
   onVerDetalhes,
   onReenviarEmailComprovante,
   reenviandoEmailComprovanteId,
+  termoBusca,
 }: AuditoriaComprasTableProps) {
   const [pagina, setPagina] = useState(0);
   const [itensPorPagina, setItensPorPagina] = useState(25);
@@ -108,7 +116,11 @@ export function AuditoriaComprasTable({
             </TableRow>
           </TableHead>
           <TableBody>
-            {comprasPaginadas.map((compra) => (
+            {comprasPaginadas.map((compra) => {
+              const { visiveis: bilhetesVisiveis, ocultos: bilhetesOcultos } =
+                organizarChipsBilhetesVisiveis(compra.bilhetes, termoBusca, 5);
+
+              return (
               <TableRow
                 key={compra.id}
                 hover
@@ -163,22 +175,37 @@ export function AuditoriaComprasTable({
                     useFlexGap
                     sx={{ maxWidth: 165 }}
                   >
-                    {compra.bilhetes.slice(0, 5).map((bilhete) => (
+                    {bilhetesVisiveis.map((bilhete) => {
+                      const destaqueBusca = bilheteCorrespondeBusca(
+                        bilhete,
+                        termoBusca,
+                      );
+                      return (
+                        <Chip
+                          key={bilhete}
+                          label={bilhete}
+                          size="small"
+                          sx={{
+                            ...components.chipBilhete,
+                            height: 24,
+                            borderRadius: 1.5,
+                            ...(destaqueBusca
+                              ? {
+                                  bgcolor: colors.verdeEscuro,
+                                  color: colors.branco,
+                                  border: `1px solid ${colors.verdeEscuro}`,
+                                  fontWeight: 900,
+                                }
+                              : {
+                                  border: "1px solid rgba(6, 61, 49, 0.18)",
+                                }),
+                          }}
+                        />
+                      );
+                    })}
+                    {bilhetesOcultos > 0 && (
                       <Chip
-                        key={bilhete}
-                        label={bilhete}
-                        size="small"
-                        sx={{
-                          ...components.chipBilhete,
-                          height: 24,
-                          borderRadius: 1.5,
-                          border: "1px solid rgba(6, 61, 49, 0.18)",
-                        }}
-                      />
-                    ))}
-                    {compra.bilhetes.length > 5 && (
-                      <Chip
-                        label={`+ ${compra.bilhetes.length - 5}`}
+                        label={`+ ${bilhetesOcultos}`}
                         size="small"
                         sx={{
                           ...components.chipBilhete,
@@ -201,6 +228,9 @@ export function AuditoriaComprasTable({
                   <Box sx={components.labelVerde}>
                     {formatarMoeda(compra.valorTotal)}
                   </Box>
+                  <Typography sx={{ ...typography.bodyPequeno, mt: 0.25 }}>
+                    {origemLabelAuditoria(compra.origem)}
+                  </Typography>
                 </TableCell>
                 <TableCell
                   align="right"
@@ -229,7 +259,8 @@ export function AuditoriaComprasTable({
                   />
                 </TableCell>
               </TableRow>
-            ))}
+              );
+            })}
           </TableBody>
         </Table>
       </TableContainer>

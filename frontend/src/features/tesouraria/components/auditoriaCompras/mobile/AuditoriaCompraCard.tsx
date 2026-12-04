@@ -4,6 +4,11 @@ import { Box, Chip, Paper, Stack, Typography } from "@mui/material";
 import { AuditoriaCompraActions } from "../shared/AuditoriaCompraActions";
 import { AuditoriaCorrecaoChip } from "../shared/AuditoriaCorrecaoChip";
 import { TransacaoTesouraria } from "../../../types/auditoriaCompras";
+import {
+  bilheteCorrespondeBusca,
+  organizarChipsBilhetesVisiveis,
+  origemLabelAuditoria,
+} from "../../../utils/auditoriaComprasFiltrosUtils";
 
 import {
   formatarTelefone,
@@ -38,6 +43,8 @@ export interface AuditoriaComprasCardProps {
   onNegar?: (compra: TransacaoTesouraria) => void;
   /** ID da ação em processamento */
   processandoAcaoId?: string | null;
+  /** Termo atual da busca para priorizar e destacar o bilhete pesquisado */
+  termoBusca?: string;
 }
 
 function obterCorBordaStatus(status: string): string {
@@ -65,8 +72,11 @@ export const AuditoriaCompraCard = memo(function AuditoriaCompraCard({
   onAceitar,
   onNegar,
   processandoAcaoId,
+  termoBusca,
 }: AuditoriaComprasCardProps) {
   const corBorda = obterCorBordaStatus(compra.status);
+  const { visiveis: bilhetesVisiveis, ocultos: bilhetesOcultos } =
+    organizarChipsBilhetesVisiveis(compra.bilhetes, termoBusca, 6);
 
   return (
     <Paper
@@ -156,7 +166,7 @@ export const AuditoriaCompraCard = memo(function AuditoriaCompraCard({
                 mt: 0.35,
               }}
             >
-              {compra.bilhetes.length} rifa(s)
+              {compra.bilhetes.length} rifa(s) • {origemLabelAuditoria(compra.origem)}
             </Typography>
           </Box>
         </Stack>
@@ -212,23 +222,38 @@ export const AuditoriaCompraCard = memo(function AuditoriaCompraCard({
             useFlexGap
             sx={{ minWidth: 0 }}
           >
-            {compra.bilhetes.slice(0, 6).map((bilhete) => (
+            {bilhetesVisiveis.map((bilhete) => {
+              const destaqueBusca = bilheteCorrespondeBusca(
+                bilhete,
+                termoBusca,
+              );
+              return (
+                <Chip
+                  key={bilhete}
+                  label={bilhete}
+                  size="small"
+                  sx={{
+                    ...components.chipBilhete,
+                    height: 24,
+                    fontSize: "0.74rem",
+                    borderRadius: 1.5,
+                    ...(destaqueBusca
+                      ? {
+                          bgcolor: colors.verdeEscuro,
+                          color: colors.branco,
+                          border: `1px solid ${colors.verdeEscuro}`,
+                          fontWeight: 900,
+                        }
+                      : {
+                          border: "1px solid rgba(6, 61, 49, 0.14)",
+                        }),
+                  }}
+                />
+              );
+            })}
+            {bilhetesOcultos > 0 && (
               <Chip
-                key={bilhete}
-                label={bilhete}
-                size="small"
-                sx={{
-                  ...components.chipBilhete,
-                  height: 24,
-                  fontSize: "0.74rem",
-                  borderRadius: 1.5,
-                  border: "1px solid rgba(6, 61, 49, 0.14)",
-                }}
-              />
-            ))}
-            {compra.bilhetes.length > 6 && (
-              <Chip
-                label={`+${compra.bilhetes.length - 6}`}
+                label={`+${bilhetesOcultos}`}
                 size="small"
                 sx={{
                   ...components.chipBilhete,
