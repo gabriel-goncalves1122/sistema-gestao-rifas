@@ -8,9 +8,7 @@ import {
 } from "@/features/aderidos/utils/validadores";
 import { documentosSecretariaService } from "@/features/secretaria/documentos/services/documentosSecretariaService";
 import { secretariaService } from "@/features/secretaria/membros/services/secretariaService";
-import { auditoriaComprasService } from "@/features/tesouraria/services/auditoriaComprasService";
 import { pixTransacoesService } from "@/features/tesouraria/services/pixTransacoesService";
-import { relatorioTesourariaService } from "@/features/tesouraria/services/relatorioTesourariaService";
 import { notificacoesService } from "@/shared/services/notificacoesService";
 import type { Contexto } from "@/views/pages/DashboardPage";
 
@@ -78,6 +76,8 @@ export function useDashboardPrefetch({
     }
 
     if (contextoAtual === "tesouraria" && hasTesourariaAccess) {
+      // Pré-carrega apenas o painel principal de Pix para evitar 3 leituras completas simultâneas de bilhetes na entrada;
+      // as abas Aderidos/Desempenho e Histórico carregam sob demanda ao serem acessadas.
       queryClient.prefetchQuery({
         queryKey: ["tesouraria", "pix"],
         staleTime: PREFETCH_STALE_TIME,
@@ -102,18 +102,6 @@ export function useDashboardPrefetch({
                 : null,
           };
         },
-      });
-
-      queryClient.prefetchQuery({
-        queryKey: ["tesouraria", "relatorio"],
-        staleTime: PREFETCH_STALE_TIME,
-        queryFn: () => relatorioTesourariaService.obterRelatorioTesouraria(),
-      });
-
-      queryClient.prefetchQuery({
-        queryKey: ["tesouraria", "auditoria-historico"],
-        staleTime: PREFETCH_STALE_TIME,
-        queryFn: () => auditoriaComprasService.buscarHistoricoDetalhado(),
       });
     }
 

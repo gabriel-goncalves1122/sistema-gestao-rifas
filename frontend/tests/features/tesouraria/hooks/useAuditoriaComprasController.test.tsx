@@ -197,10 +197,12 @@ describe("Hook-controller: useAuditoriaComprasController", () => {
     expect(clickSpy).toHaveBeenCalledTimes(1);
   });
 
-  it("Deve usar estado vazio quando o service falhar", async () => {
+  it("Deve sinalizar erroCarregamento quando o service falhar e permitir recarregar", async () => {
     vi.mocked(
       auditoriaComprasService.buscarHistoricoDetalhado,
-    ).mockRejectedValueOnce(new Error("Histórico indisponível"));
+    )
+      .mockRejectedValueOnce(new Error("Histórico indisponível"))
+      .mockResolvedValueOnce(historicoMock);
 
     const { result } = renderHook(() => useAuditoriaComprasController(), {
       wrapper: criarWrapper(),
@@ -210,8 +212,17 @@ describe("Hook-controller: useAuditoriaComprasController", () => {
       expect(result.current.carregando).toBe(false);
     });
 
+    expect(result.current.erroCarregamento).toBe(true);
     expect(result.current.comprasFiltradas).toEqual([]);
-    expect(result.current.resumo.totalCompras).toBe(0);
+
+    await act(async () => {
+      await result.current.recarregarHistorico();
+    });
+
+    await waitFor(() => {
+      expect(result.current.erroCarregamento).toBe(false);
+      expect(result.current.comprasFiltradas).toHaveLength(1);
+    });
   });
 
   it("Deve tratar falhas (catch) ao reenviar e-mail do comprovante", async () => {

@@ -31,19 +31,20 @@ export function useAuditoriaComprasController() {
   const {
     data: historicoTransacoes = [],
     isLoading: carregando,
+    isFetching: atualizando,
+    isError: erroCarregamento,
+    refetch: recarregarHistoricoDireto,
   } = useQuery<TransacaoTesouraria[]>({
     queryKey: ["tesouraria", "auditoria-historico"],
-    queryFn: async () => {
-      try {
-        return await auditoriaComprasService.buscarHistoricoDetalhado();
-      } catch {
-        return [];
-      }
-    },
-    staleTime: 0,
+    queryFn: () => auditoriaComprasService.buscarHistoricoDetalhado(),
+    staleTime: 60_000,
     refetchOnMount: true,
     refetchOnWindowFocus: true,
   });
+
+  const recarregarHistorico = useCallback(async () => {
+    await recarregarHistoricoDireto();
+  }, [recarregarHistoricoDireto]);
 
   // Modals state
   const [compraSelecionada, setCompraSelecionada] =
@@ -156,6 +157,9 @@ export function useAuditoriaComprasController() {
 
   return {
     carregando,
+    atualizando,
+    erroCarregamento,
+    recarregarHistorico,
     filtros,
     comprasFiltradas,
     resumo,
