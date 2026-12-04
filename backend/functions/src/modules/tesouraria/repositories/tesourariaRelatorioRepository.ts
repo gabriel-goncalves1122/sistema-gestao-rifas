@@ -29,7 +29,7 @@ const CAMPOS_PROJECAO_USUARIO_RELATORIO = [
   "meta",
 ] as const;
 
-const CAMPOS_PROJECAO_BILHETE_HISTORICO = [
+const CAMPOS_PROJECAO_BILHETE_HISTORICO_PAGO = [
   "status",
   "pix_order_id",
   "pix_reference_id",
@@ -44,13 +44,17 @@ const CAMPOS_PROJECAO_BILHETE_HISTORICO = [
   "vendedor_cpf",
   "data_reserva",
   "data_pagamento",
+  "valor_bruto",
+  "valor_pago",
+  "correcao_pendente",
+] as const;
+
+const CAMPOS_PROJECAO_BILHETE_HISTORICO = [
+  ...CAMPOS_PROJECAO_BILHETE_HISTORICO_PAGO,
   "data_expiracao",
   "status_pagamento_banco",
   "status_validacao",
-  "valor_bruto",
-  "valor_pago",
   "motivo_recusa",
-  "correcao_pendente",
 ] as const;
 
 const CACHE_VENDEDORES_HISTORICO_TTL_MS = 5 * 60 * 1000;
@@ -104,16 +108,18 @@ export class TesourariaRelatorioRepository {
    */
   static async carregarHistoricoComVendedores(opcoes?: { statusFiltro?: "pago" }) {
     const db = admin.firestore();
-    const consultaBase =
-      opcoes?.statusFiltro === "pago"
-        ? db.collection("bilhetes").where("status", "==", "pago")
-        : db
-            .collection("bilhetes")
-            .where("status", "in", ["pago", "pendente", "reservado", "recusado"]);
+    const apenasPagos = opcoes?.statusFiltro === "pago";
+    const consultaBase = apenasPagos
+      ? db.collection("bilhetes").where("status", "==", "pago")
+      : db
+          .collection("bilhetes")
+          .where("status", "in", ["pago", "pendente", "reservado", "recusado"]);
 
     const bilhetesQuery = aplicarSelectSeguro(
-      consultaBase.limit(5000),
-      CAMPOS_PROJECAO_BILHETE_HISTORICO,
+      consultaBase,
+      apenasPagos
+        ? CAMPOS_PROJECAO_BILHETE_HISTORICO_PAGO
+        : CAMPOS_PROJECAO_BILHETE_HISTORICO,
     );
 
     const bilhetesSnap = await bilhetesQuery.get();
