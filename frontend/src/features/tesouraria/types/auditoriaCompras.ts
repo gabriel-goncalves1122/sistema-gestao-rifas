@@ -35,6 +35,8 @@ export interface AuditoriaComprasFiltros {
   origem?: FiltroOrigemAuditoria;
   /** Se `true`, exibe apenas compras marcadas com correção cadastral pendente */
   somenteCorrecaoPendente?: boolean;
+  /** Se `true`, exige correspondência exata do número da rifa buscada (modo sorteio) */
+  somenteBilheteExato?: boolean;
   /** Data inicial de reserva no formato YYYY-MM-DD (mantido por compatibilidade de contrato) */
   dataInicio: string;
   /** Data final de reserva no formato YYYY-MM-DD (mantido por compatibilidade de contrato) */

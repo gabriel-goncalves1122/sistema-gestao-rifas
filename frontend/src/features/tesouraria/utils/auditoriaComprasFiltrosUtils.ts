@@ -42,12 +42,14 @@ export const FILTROS_AUDITORIA_COMPRAS_VAZIOS: AuditoriaComprasFiltros = {
   status: "todas",
   origem: "TODAS",
   somenteCorrecaoPendente: false,
+  somenteBilheteExato: false,
   dataInicio: "",
   dataFim: "",
 };
 
 /**
- * Converte uma data em string ISO ou timestamp para o formato aceito por inputs HTML5 (`YYYY-MM-DD`).
+ * Converte uma data em string ISO ou timestamp para o formato aceito por inputs HTML5 (`YYYY-MM-DD`)
+ * no fuso horário de Brasília (`America/Sao_Paulo`), evitando divergência de dia em UTC à noite.
  *
  * @param {string | null} [data] - String da data original.
  * @returns {string} String no formato 'YYYY-MM-DD' ou vazio se inválida.
@@ -59,7 +61,19 @@ export function dataParaInputAuditoria(data?: string | null): string {
 
   if (Number.isNaN(dataConvertida.getTime())) return "";
 
-  return dataConvertida.toISOString().slice(0, 10);
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Sao_Paulo",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(dataConvertida);
+  } catch {
+    const ano = dataConvertida.getFullYear();
+    const mes = String(dataConvertida.getMonth() + 1).padStart(2, "0");
+    const dia = String(dataConvertida.getDate()).padStart(2, "0");
+    return `${ano}-${mes}-${dia}`;
+  }
 }
 
 /**
@@ -170,15 +184,20 @@ function compraPossuiBilheteExato(
 
 /**
  * Verifica se um bilhete específico corresponde ao termo numérico digitado na busca.
+ * Suporta busca exata (quando `somenteExato` é `true` ou prefixo `#`/`=`) ou parcial + exata.
  *
  * @param {string} bilhete - Número do bilhete (ex: '08459').
  * @param {string} [termoBusca] - Termo de busca digitado pelo usuário.
- * @returns {boolean} `true` quando há correspondência numérica (exata ou parcial).
+ * @param {boolean} [somenteExato=false] - Se `true`, aceita apenas correspondência numérica exata.
+ * @returns {boolean} `true` quando há correspondência numérica.
  */
 export function bilheteCorrespondeBusca(
   bilhete: string,
   termoBusca?: string,
+  somenteExato = false,
 ): boolean {
+  const termoBruto = String(termoBusca || "").trim();
+  const ehPrefixoExato = termoBruto.startsWith("#") || termoBruto.startsWith("=");
   const termoNumerico = somenteNumeros(termoBusca);
   if (!termoNumerico) return false;
 
@@ -186,10 +205,15 @@ export function bilheteCorrespondeBusca(
   if (!digitosBilhete) return false;
 
   const numeroBuscado = Number(termoNumerico);
-  return (
-    digitosBilhete.includes(termoNumerico) ||
-    (!Number.isNaN(numeroBuscado) && Number(digitosBilhete) === numeroBuscado)
-  );
+  const correspondeExato =
+    digitosBilhete === termoNumerico ||
+    (!Number.isNaN(numeroBuscado) && Number(digitosBilhete) === numeroBuscado);
+
+  if (somenteExato || ehPrefixoExato) {
+    return correspondeExato;
+  }
+
+  return correspondeExato || digitosBilhete.includes(termoNumerico);
 }
 
 /**
@@ -240,35 +264,65 @@ export function organizarChipsBilhetesVisiveis(
 }
 
 /**
+ * Remove prefixos explícitos de busca por bilhete (`#`, `=`, `rifa`, `bilhete`, `numero`, `nº`)
+ * para distinguir buscas puras de número das buscas combinadas de nome + número.
+ *
+ * @param {string} busca - Texto bruto digitado na busca.
+ * @returns {string} Parte textual restante sem prefixos de identificação de bilhete.
+ */
+function extrairTextoSemPrefixoBilhete(busca: string): string {
+  return normalizarTexto(
+    String(busca || "")
+      .replace(/[#=]/g, " ")
+      .replace(/\b(rifas?|bilhetes?|numeros?|n[°ºo]?)\b/gi, " ")
+      .replace(/\d+/g, " ")
+      .replace(/\s+/g, " "),
+  );
+}
+
+/**
  * Avalia se os dados da compra atendem ao termo de busca pelo nome do comprador
  * (`compradorNome`), nome do vendedor/aderido (`vendedorNome`) ou número da rifa (`bilhetes`).
+ * Quando a busca combina nome e número (ex.: `"Maria 10"`), exige que ambos correspondam.
  *
  * @param {TransacaoTesouraria} compra - Transação de compra.
  * @param {string} busca - Termo digitado na caixa de busca.
- * @returns {boolean} `true` se corresponder ao comprador, vendedor ou a um bilhete da compra.
+ * @param {boolean} [somenteBilheteExato=false] - Exige correspondência exata do número da rifa.
+ * @returns {boolean} `true` se corresponder aos critérios informados.
  */
-function compraPassaBusca(compra: TransacaoTesouraria, busca: string): boolean {
+function compraPassaBusca(
+  compra: TransacaoTesouraria,
+  busca: string,
+  somenteBilheteExato = false,
+): boolean {
   const termo = normalizarTexto(busca);
   const termoNumerico = somenteNumeros(busca);
 
   if (!termo && !termoNumerico) return true;
 
+  const parteTextual = extrairTextoSemPrefixoBilhete(busca);
   const nomeCompradorNormalizado = normalizarTexto(compra.compradorNome);
   const nomeVendedorNormalizado = normalizarTexto(compra.vendedorNome);
   const passaNome =
-    termo.length > 0 &&
-    (nomeCompradorNormalizado.includes(termo) ||
-      nomeVendedorNormalizado.includes(termo));
+    parteTextual.length > 0 &&
+    (nomeCompradorNormalizado.includes(parteTextual) ||
+      nomeVendedorNormalizado.includes(parteTextual));
 
-  if (passaNome) return true;
-
-  if (termoNumerico.length > 0) {
-    return compra.bilhetes.some((bilhete) =>
-      bilheteCorrespondeBusca(bilhete, termoNumerico),
+  const passaBilhete =
+    termoNumerico.length > 0 &&
+    compra.bilhetes.some((bilhete) =>
+      bilheteCorrespondeBusca(bilhete, busca, somenteBilheteExato),
     );
+
+  if (parteTextual.length > 0 && termoNumerico.length > 0) {
+    return passaNome && passaBilhete;
   }
 
-  return false;
+  if (termoNumerico.length > 0) {
+    return passaBilhete;
+  }
+
+  return passaNome;
 }
 
 /**
@@ -283,6 +337,7 @@ export function filtrarComprasAuditaveis(
   compras: TransacaoTesouraria[],
   filtros: AuditoriaComprasFiltros,
 ): TransacaoTesouraria[] {
+  const somenteExato = Boolean(filtros.somenteBilheteExato);
   const filtradas = compras.filter((compra) => {
     const statusValido =
       filtros.status === "todas" ||
@@ -293,7 +348,7 @@ export function filtrarComprasAuditaveis(
       compraPassaPeriodo(compra, filtros.dataInicio, filtros.dataFim) &&
       compraPassaOrigem(compra, filtros.origem) &&
       compraPassaCorrecaoPendente(compra, filtros.somenteCorrecaoPendente) &&
-      compraPassaBusca(compra, filtros.busca)
+      compraPassaBusca(compra, filtros.busca, somenteExato)
     );
   });
 
@@ -313,7 +368,7 @@ export function filtrarComprasAuditaveis(
  * Verifica se algum filtro além do padrão está ativo na tela de auditoria.
  *
  * @param {AuditoriaComprasFiltros} filtros - Filtros atuais da tela.
- * @returns {boolean} `true` se houver busca, data, canal, correção ou status diferente de "todas".
+ * @returns {boolean} `true` se houver busca, data, canal, correção, modo exato ou status diferente de "todas".
  */
 export function filtrosAuditoriaAtivos(filtros: AuditoriaComprasFiltros): boolean {
   return Boolean(
@@ -321,6 +376,7 @@ export function filtrosAuditoriaAtivos(filtros: AuditoriaComprasFiltros): boolea
       filtros.status !== "todas" ||
       (filtros.origem && filtros.origem !== "TODAS") ||
       Boolean(filtros.somenteCorrecaoPendente) ||
+      Boolean(filtros.somenteBilheteExato) ||
       filtros.dataInicio ||
       filtros.dataFim,
   );

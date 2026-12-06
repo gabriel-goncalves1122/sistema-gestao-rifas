@@ -5,6 +5,7 @@ import {
   formatarMoeda,
   formatarValorEixo,
   gerarSlug,
+  mascararTelefoneLgpd,
   normalizarTexto,
   somenteNumeros,
 } from "@/shared/utils/formatadores";
@@ -38,5 +39,12 @@ describe("Utilitários: formatadores", () => {
     expect(formatarInteiro(undefined)).toBe("0");
     expect(formatarValorEixo(500)).toBe("R$ 500");
     expect(formatarValorEixo(2500)).toBe("R$ 3 mil");
+  });
+
+  it("Deve mascarar telefone no padrão LGPD preservando DDD e últimos 4 dígitos", () => {
+    expect(mascararTelefoneLgpd("35999990000")).toBe("(35) *****-0000");
+    expect(mascararTelefoneLgpd("(35) 3622-1234")).toBe("(35) ****-1234");
+    expect(mascararTelefoneLgpd("")).toBe("Não informado");
+    expect(mascararTelefoneLgpd(null)).toBe("Não informado");
   });
 });

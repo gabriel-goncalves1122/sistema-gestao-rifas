@@ -39,7 +39,7 @@ export function useAuditoriaComprasController() {
     queryFn: () => auditoriaComprasService.buscarHistoricoDetalhado(),
     staleTime: 60_000,
     refetchOnMount: true,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false,
   });
 
   const recarregarHistorico = useCallback(async () => {

@@ -193,3 +193,27 @@ export function mascararEmailLgpd(valor?: string | null): string {
 
   return `${prefixo}***@${dominio}`;
 }
+
+/**
+ * Mascara um número de telefone no padrão LGPD (`(XX) *****-XXXX` ou `(XX) ****-XXXX`),
+ * preservando apenas o DDD e os 4 últimos dígitos para conferência rápida em projeções/sorteios.
+ *
+ * @param {string | null} [valor] - Telefone bruto ou formatado.
+ * @returns {string} Telefone mascarado ou `'Não informado'`.
+ */
+export function mascararTelefoneLgpd(valor?: string | null): string {
+  const digitos = somenteNumeros(valor).slice(0, 11);
+  if (!digitos) return "Não informado";
+
+  if (digitos.length >= 10) {
+    const ddd = digitos.slice(0, 2);
+    const blocoOculto = digitos.length === 11 ? "*****" : "****";
+    return `(${ddd}) ${blocoOculto}-${digitos.slice(-4)}`;
+  }
+
+  if (digitos.length >= 4) {
+    return `****-${digitos.slice(-4)}`;
+  }
+
+  return "****";
+}

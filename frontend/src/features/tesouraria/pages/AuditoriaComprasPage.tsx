@@ -109,6 +109,7 @@ export function AuditoriaComprasPage() {
           onReenviarEmailComprovante={reenviarEmailComprovante}
           reenviandoEmailComprovanteId={reenviandoEmailComprovanteId}
           termoBusca={filtros.busca}
+          somenteBilheteExato={Boolean(filtros.somenteBilheteExato)}
         />
       ) : (
         <AuditoriaComprasTable
@@ -119,6 +120,7 @@ export function AuditoriaComprasPage() {
           onReenviarEmailComprovante={reenviarEmailComprovante}
           reenviandoEmailComprovanteId={reenviandoEmailComprovanteId}
           termoBusca={filtros.busca}
+          somenteBilheteExato={Boolean(filtros.somenteBilheteExato)}
         />
       )}
 

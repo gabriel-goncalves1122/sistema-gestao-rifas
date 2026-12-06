@@ -31,6 +31,8 @@ export interface AuditoriaComprasCardListProps {
   processandoAcaoId?: string | null;
   /** Termo atual da busca para priorizar e destacar o bilhete pesquisado */
   termoBusca?: string;
+  /** Se `true`, destaca apenas bilhetes com correspondência numérica exata */
+  somenteBilheteExato?: boolean;
 }
 
 /**
@@ -51,6 +53,7 @@ export function AuditoriaComprasCardList({
   onNegar,
   processandoAcaoId,
   termoBusca,
+  somenteBilheteExato = false,
 }: AuditoriaComprasCardListProps) {
   const {
     itensVisiveis: comprasVisiveis,
@@ -77,6 +80,7 @@ export function AuditoriaComprasCardList({
           onNegar={onNegar}
           processandoAcaoId={processandoAcaoId}
           termoBusca={termoBusca}
+          somenteBilheteExato={somenteBilheteExato}
         />
       ))}
 

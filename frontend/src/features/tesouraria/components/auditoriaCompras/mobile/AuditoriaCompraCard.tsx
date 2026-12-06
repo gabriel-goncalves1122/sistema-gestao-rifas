@@ -11,7 +11,8 @@ import {
 } from "../../../utils/auditoriaComprasFiltrosUtils";
 
 import {
-  formatarTelefone,
+  mascararEmailLgpd,
+  mascararTelefoneLgpd,
   formatarDataCurta,
   formatarMoeda,
   normalizarTexto,
@@ -45,6 +46,8 @@ export interface AuditoriaComprasCardProps {
   processandoAcaoId?: string | null;
   /** Termo atual da busca para priorizar e destacar o bilhete pesquisado */
   termoBusca?: string;
+  /** Se `true`, destaca apenas bilhetes com correspondência numérica exata */
+  somenteBilheteExato?: boolean;
 }
 
 function obterCorBordaStatus(status: string): string {
@@ -73,6 +76,7 @@ export const AuditoriaCompraCard = memo(function AuditoriaCompraCard({
   onNegar,
   processandoAcaoId,
   termoBusca,
+  somenteBilheteExato = false,
 }: AuditoriaComprasCardProps) {
   const corBorda = obterCorBordaStatus(compra.status);
   const { visiveis: bilhetesVisiveis, ocultos: bilhetesOcultos } =
@@ -124,7 +128,7 @@ export const AuditoriaCompraCard = memo(function AuditoriaCompraCard({
             >
               {formatarDataCurta(compra.dataReserva)}
               {compra.compradorTelefone
-                ? ` • ${formatarTelefone(compra.compradorTelefone)}`
+                ? ` • ${mascararTelefoneLgpd(compra.compradorTelefone)}`
                 : ""}
             </Typography>
             {compra.compradorEmail && (
@@ -138,7 +142,7 @@ export const AuditoriaCompraCard = memo(function AuditoriaCompraCard({
                   whiteSpace: "nowrap",
                 }}
               >
-                {compra.compradorEmail}
+                {mascararEmailLgpd(compra.compradorEmail)}
               </Typography>
             )}
           </Box>
@@ -226,6 +230,7 @@ export const AuditoriaCompraCard = memo(function AuditoriaCompraCard({
               const destaqueBusca = bilheteCorrespondeBusca(
                 bilhete,
                 termoBusca,
+                somenteBilheteExato,
               );
               return (
                 <Chip

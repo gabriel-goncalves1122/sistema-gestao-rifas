@@ -24,7 +24,8 @@ import {
   origemLabelAuditoria,
 } from "../../../utils/auditoriaComprasFiltrosUtils";
 import {
-  formatarTelefone,
+  mascararEmailLgpd,
+  mascararTelefoneLgpd,
   formatarDataCurta,
   formatarMoeda,
 } from "@/shared/utils/formatadores";
@@ -51,6 +52,8 @@ export interface AuditoriaComprasTableProps {
   reenviandoEmailComprovanteId?: string | null;
   /** Termo atual da busca para priorizar e destacar o bilhete pesquisado */
   termoBusca?: string;
+  /** Se `true`, destaca apenas bilhetes com correspondência numérica exata */
+  somenteBilheteExato?: boolean;
 }
 
 /**
@@ -69,6 +72,7 @@ export function AuditoriaComprasTable({
   onReenviarEmailComprovante,
   reenviandoEmailComprovanteId,
   termoBusca,
+  somenteBilheteExato = false,
 }: AuditoriaComprasTableProps) {
   const [pagina, setPagina] = useState(0);
   const [itensPorPagina, setItensPorPagina] = useState(25);
@@ -156,9 +160,11 @@ export function AuditoriaComprasTable({
                       overflowWrap: "anywhere",
                     }}
                   >
-                    {compra.compradorEmail || "Sem e-mail"}
+                    {compra.compradorEmail
+                      ? mascararEmailLgpd(compra.compradorEmail)
+                      : "Sem e-mail"}
                     {compra.compradorTelefone
-                      ? ` • ${formatarTelefone(compra.compradorTelefone)}`
+                      ? ` • ${mascararTelefoneLgpd(compra.compradorTelefone)}`
                       : ""}
                   </Typography>
                 </TableCell>
@@ -179,6 +185,7 @@ export function AuditoriaComprasTable({
                       const destaqueBusca = bilheteCorrespondeBusca(
                         bilhete,
                         termoBusca,
+                        somenteBilheteExato,
                       );
                       return (
                         <Chip

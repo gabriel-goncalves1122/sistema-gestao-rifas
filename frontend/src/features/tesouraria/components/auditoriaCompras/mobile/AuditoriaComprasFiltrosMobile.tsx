@@ -3,6 +3,7 @@ import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import SearchIcon from "@mui/icons-material/Search";
 import {
+  Chip,
   IconButton,
   InputAdornment,
   Paper,
@@ -117,6 +118,38 @@ export function AuditoriaComprasFiltrosMobile({
               </IconButton>
             </span>
           </Tooltip>
+        </Stack>
+
+        <Stack direction="row" spacing={1} alignItems="center">
+          <Chip
+            size="small"
+            clickable
+            label="Bilhete exato (Sorteio)"
+            aria-pressed={Boolean(filtros.somenteBilheteExato)}
+            onClick={() =>
+              onChangeFiltros({
+                ...filtros,
+                somenteBilheteExato: !filtros.somenteBilheteExato,
+              })
+            }
+            sx={{
+              height: 28,
+              borderRadius: 1.75,
+              fontWeight: 800,
+              fontSize: "0.75rem",
+              ...(filtros.somenteBilheteExato
+                ? {
+                    bgcolor: colors.verdeEscuro,
+                    color: colors.branco,
+                    "&:hover": { bgcolor: colors.verdeEscuroHover },
+                  }
+                : {
+                    bgcolor: colors.fundoSuave,
+                    color: colors.pretoEsverdeado,
+                    border: `1px solid ${colors.borda}`,
+                  }),
+            }}
+          />
         </Stack>
       </Stack>
     </Paper>

@@ -136,7 +136,10 @@ describe("Página <AuditoriaComprasPage />", () => {
     ).not.toBeInTheDocument();
     expect(screen.getAllByText("Maria Souza").length).toBeGreaterThan(0);
     expect(screen.queryByText("João Lima")).not.toBeInTheDocument();
-    expect(screen.getAllByText(/\(35\) 99999-0000/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/\(35\) \*\*\*\*\*-0000/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/ma\*\*\*@teste\.com/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/99999-0000/)).not.toBeInTheDocument();
+    expect(screen.queryByText("maria@teste.com")).not.toBeInTheDocument();
     expect(screen.queryByText(/ID: comprador_maria/i)).not.toBeInTheDocument();
     expect(screen.getAllByText("001").length).toBeGreaterThan(0);
     expect(screen.getAllByText("002").length).toBeGreaterThan(0);
@@ -214,7 +217,8 @@ describe("Página <AuditoriaComprasPage />", () => {
     expect(screen.getByText("***.222.333-**")).toBeInTheDocument();
     expect(screen.queryByText("11122233344")).not.toBeInTheDocument();
     expect(screen.getByText("ma***@teste.com")).toBeInTheDocument();
-    expect(screen.getByText("(35) 99999-0000")).toBeInTheDocument();
+    expect(screen.getByText("(35) *****-0000")).toBeInTheDocument();
+    expect(screen.queryByText("(35) 99999-0000")).not.toBeInTheDocument();
 
     detalhes.unmount();
 

@@ -5,6 +5,7 @@ import SearchIcon from "@mui/icons-material/Search";
 import {
   Box,
   Button,
+  Chip,
   IconButton,
   InputAdornment,
   Paper,
@@ -143,39 +144,71 @@ export function AuditoriaComprasFiltrosDesktop({
           </Stack>
         </Stack>
 
-        <TextField
-          fullWidth
-          size="small"
-          placeholder="Buscar por comprador, aderido ou nº da rifa..."
-          value={filtros.busca}
-          onChange={(event) =>
-            onChangeFiltros({ ...filtros, busca: event.target.value })
-          }
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon sx={{ color: colors.cinzaIcone }} />
-              </InputAdornment>
-            ),
-            endAdornment: filtros.busca ? (
-              <InputAdornment position="end">
-                <IconButton
-                  size="small"
-                  aria-label="Limpar busca"
-                  onClick={() => onChangeFiltros({ ...filtros, busca: "" })}
-                >
-                  <CloseIcon fontSize="small" />
-                </IconButton>
-              </InputAdornment>
-            ) : undefined,
-          }}
-          sx={{
-            "& .MuiOutlinedInput-root": {
+        <Stack direction="row" spacing={1.25} alignItems="center">
+          <TextField
+            fullWidth
+            size="small"
+            placeholder="Buscar por comprador, aderido ou nº da rifa..."
+            value={filtros.busca}
+            onChange={(event) =>
+              onChangeFiltros({ ...filtros, busca: event.target.value })
+            }
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon sx={{ color: colors.cinzaIcone }} />
+                </InputAdornment>
+              ),
+              endAdornment: filtros.busca ? (
+                <InputAdornment position="end">
+                  <IconButton
+                    size="small"
+                    aria-label="Limpar busca"
+                    onClick={() => onChangeFiltros({ ...filtros, busca: "" })}
+                  >
+                    <CloseIcon fontSize="small" />
+                  </IconButton>
+                </InputAdornment>
+              ) : undefined,
+            }}
+            sx={{
+              "& .MuiOutlinedInput-root": {
+                borderRadius: 2,
+                bgcolor: colors.fundoSuave,
+              },
+            }}
+          />
+
+          <Chip
+            clickable
+            label="Bilhete exato (Sorteio)"
+            aria-pressed={Boolean(filtros.somenteBilheteExato)}
+            onClick={() =>
+              onChangeFiltros({
+                ...filtros,
+                somenteBilheteExato: !filtros.somenteBilheteExato,
+              })
+            }
+            sx={{
+              flexShrink: 0,
+              height: 36,
               borderRadius: 2,
-              bgcolor: colors.fundoSuave,
-            },
-          }}
-        />
+              fontWeight: 800,
+              fontSize: "0.8rem",
+              ...(filtros.somenteBilheteExato
+                ? {
+                    bgcolor: colors.verdeEscuro,
+                    color: colors.branco,
+                    "&:hover": { bgcolor: colors.verdeEscuroHover },
+                  }
+                : {
+                    bgcolor: colors.fundoSuave,
+                    color: colors.pretoEsverdeado,
+                    border: `1px solid ${colors.borda}`,
+                  }),
+            }}
+          />
+        </Stack>
       </Stack>
     </Paper>
   );

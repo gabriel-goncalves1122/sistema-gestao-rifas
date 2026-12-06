@@ -13,7 +13,7 @@ import { TransacaoTesouraria } from "../../../types/auditoriaCompras";
 
 import { AuditoriaCorrecaoChip } from "./AuditoriaCorrecaoChip";
 import {
-  formatarTelefone,
+  mascararTelefoneLgpd,
   formatarDataCurta,
   formatarMoeda,
   mascararCpfLgpd,
@@ -185,11 +185,7 @@ export function AuditoriaCompraDetalhesDialog({
       <Box sx={layout.gridDois}>
         <CampoDetalhe
           label="Telefone do comprador"
-          valor={
-            compra.compradorTelefone
-              ? formatarTelefone(compra.compradorTelefone)
-              : "Não informado"
-          }
+          valor={mascararTelefoneLgpd(compra.compradorTelefone)}
         />
         <CampoDetalhe
           label="E-mail do comprador"

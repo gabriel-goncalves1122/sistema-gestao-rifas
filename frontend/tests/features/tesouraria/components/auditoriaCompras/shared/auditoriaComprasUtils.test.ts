@@ -252,4 +252,64 @@ describe("Utils: histórico de auditoria", () => {
     expect(bilheteCorrespondeBusca("08459", "8459")).toBe(true);
     expect(bilheteCorrespondeBusca("00001", "08459")).toBe(false);
   });
+
+  it("Deve exigir correspondência exata no modo sorteio, evitar falso positivo em busca mista e respeitar fuso de Brasília", () => {
+    const lista = [
+      { ...compras[0], id: "c_042", compradorNome: "Maria Souza", bilhetes: ["042"] },
+      { ...compras[1], id: "c_142", compradorNome: "João Lima", bilhetes: ["142"] },
+    ];
+
+    // Modo exato: "42" ou "#42" encontra apenas "042" (não "142")
+    expect(
+      filtrarComprasAuditaveis(lista, {
+        ...FILTROS_AUDITORIA_COMPRAS_VAZIOS,
+        busca: "42",
+        somenteBilheteExato: true,
+      }).map((c) => c.id),
+    ).toEqual(["c_042"]);
+
+    expect(
+      filtrarComprasAuditaveis(lista, {
+        ...FILTROS_AUDITORIA_COMPRAS_VAZIOS,
+        busca: "#042",
+      }).map((c) => c.id),
+    ).toEqual(["c_042"]);
+
+    // Busca mista nome + número ("Maria 42" bate Maria+042, mas "Maria 142" NÃO retorna João)
+    expect(
+      filtrarComprasAuditaveis(lista, {
+        ...FILTROS_AUDITORIA_COMPRAS_VAZIOS,
+        busca: "Maria 42",
+      }).map((c) => c.id),
+    ).toEqual(["c_042"]);
+
+    expect(
+      filtrarComprasAuditaveis(lista, {
+        ...FILTROS_AUDITORIA_COMPRAS_VAZIOS,
+        busca: "Maria 142",
+      }),
+    ).toHaveLength(0);
+
+    // Prefixo "rifa 042" continua funcionando como busca de bilhete
+    expect(
+      filtrarComprasAuditaveis(lista, {
+        ...FILTROS_AUDITORIA_COMPRAS_VAZIOS,
+        busca: "rifa 042",
+      }).map((c) => c.id),
+    ).toEqual(["c_042"]);
+
+    // Fuso horário de Brasília (22:30 BRT ainda é 2026-12-05, mesmo sendo 01:30 UTC do dia 06)
+    const compraNoturna = {
+      ...compras[0],
+      id: "noturna",
+      dataReserva: "2026-12-05T22:30:00.000-03:00",
+    };
+    expect(
+      filtrarComprasAuditaveis([compraNoturna], {
+        ...FILTROS_AUDITORIA_COMPRAS_VAZIOS,
+        dataInicio: "2026-12-05",
+        dataFim: "2026-12-05",
+      }),
+    ).toHaveLength(1);
+  });
 });
