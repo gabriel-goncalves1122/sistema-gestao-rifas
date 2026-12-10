@@ -1,0 +1,125 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[a4paper,top=1.35cm,bottom=1.45cm,left=1.7cm,right=1.7cm,headheight=14pt]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{fancyhdr}
+
+\definecolor{NavyPrimary}{HTML}{0F172A}
+\definecolor{SlateMuted}{HTML}{475569}
+\definecolor{BorderLight}{HTML}{CBD5E1}
+\definecolor{RowAlt}{HTML}{F8FAFC}
+\definecolor{HeaderBg}{HTML}{E2E8F0}
+\definecolor{EmeraldAccent}{HTML}{047857}
+\definecolor{AmberAccent}{HTML}{B45309}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\renewcommand{\arraystretch}{1.10}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\textcolor{SlateMuted}{Rifa Formatura UNIFEI — Relatório Geral da Comissão (2026)}}
+\fancyhead[R]{\footnotesize\textcolor{SlateMuted}{Fechamento Financeiro}}
+\fancyfoot[L]{\footnotesize\textcolor{SlateMuted}{Comissão de Formatura UNIFEI}}
+\fancyfoot[R]{\footnotesize\textcolor{SlateMuted}{Página \thepage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\newcommand{\kpibox}[3]{%
+  \fcolorbox{BorderLight}{RowAlt}{%
+    \parbox[t][1.4cm][c]{0.22\textwidth}{%
+      \centering
+      {\scriptsize\textcolor{SlateMuted}{\textbf{#1}}}\\[3pt]
+      {\large\textbf{\textcolor{#3}{#2}}}%
+    }%
+  }%
+}
+
+\begin{document}
+
+\noindent
+\colorbox{NavyPrimary}{%
+  \parbox{\dimexpr\textwidth-2\fboxsep\relax}{%
+    \vspace{8pt}
+    {\Large\bfseries\textcolor{white}{Relatório Geral da Rifa — Comissão de Formatura 2026}}\\[4pt]
+    {\small\textcolor{HeaderBg}{Resumo de Arrecadação e Pendências \quad|\quad Valor unitário da rifa: R\$ 10,00}}
+    \vspace{8pt}
+  }%
+}
+
+\vspace{5pt}
+
+\noindent
+\kpibox{TOTAL NO SORTEIO}{18.065 rifas}{NavyPrimary}\hfill
+\kpibox{ARRECADAÇÃO PAGA}{R\$ 166.330,00}{EmeraldAccent}\hfill
+\kpibox{TAXA DE QUITAÇÃO}{92,07\% (16.633)}{EmeraldAccent}\hfill
+\kpibox{SALDO A RECEBER}{R\$ 14.320,00}{AmberAccent}
+
+\vspace{2pt}
+
+\section*{1. Resumo da Arrecadação e Conciliação}
+
+\begin{tabularx}{\textwidth}{@{}X r r@{}}
+\toprule
+\rowcolor{HeaderBg}
+\textbf{Indicador} & \textbf{Quantidade / Valor} & \textbf{\%} \\
+\midrule
+\textbf{Total de rifas participantes no sorteio} & \textbf{18.065} (R\$ 180.650,00) & 100,00\% \\
+\rowcolor{RowAlt}
+\textbf{Total quitado no sistema (efetivamente pago)} & \textbf{\textcolor{EmeraldAccent}{16.633 (R\$ 166.330,00)}} & \textbf{92,07\%} \\
+\quad --- Conciliado nos extratos (InfinitePay Pix/Crédito, Keeper, MP e Conta XP) & R\$ 165.320,00 & 91,51\% \\
+\rowcolor{RowAlt}
+\quad --- \textcolor{AmberAccent}{Diferença sem rastro localizado nos extratos (em apuração --- Mar--Set)} & \textcolor{AmberAccent}{R\$ 1.010,00} & \textcolor{AmberAccent}{0,56\%} \\
+\textbf{Saldo a receber (14 aderidos com pendência)} & \textbf{\textcolor{AmberAccent}{1.432 (R\$ 14.320,00)}} & \textbf{7,93\%} \\
+\rowcolor{RowAlt}
+\textbf{Aderidos participantes} & 151 aderidos & --- \\
+\bottomrule
+\end{tabularx}
+
+\vspace{4pt}
+
+\section*{2. Aderidos com Saldo em Aberto (14 Aderidos — R\$ 14.320,00)}
+
+{\small
+\begin{tabularx}{\textwidth}{@{}c X l l r r@{}}
+\toprule
+\rowcolor{HeaderBg}
+\textbf{\#} & \textbf{Aderido} & \textbf{Telefone} & \textbf{E-mail} & \textbf{Rifas} & \textbf{Valor Devido} \\
+\midrule
+1 & ANDERSON SOUSA & (11) 98441-0250 & \texttt{andeer.bm@gmail.com} & 120 & \textbf{R\$ 1.200,00} \\
+\rowcolor{RowAlt}
+2 & ARTHUR VINICIUS VAZ SILVA & (11) 94191-8606 & \texttt{arthur.viniciussilva@hotmail.com} & 120 & \textbf{R\$ 1.200,00} \\
+3 & GUSTAVO MAIA & (35) 99205-8269 & \texttt{guxtavo.maia@hotmail.com} & 120 & \textbf{R\$ 1.200,00} \\
+\rowcolor{RowAlt}
+4 & LEONARDO PIETRO NAUS BELCUORE & --- & \texttt{pietroleo13@hotmail.com} & 120 & \textbf{R\$ 1.200,00} \\
+5 & MARIA LAURA RODRIGUES DE PAULA & --- & \texttt{marialaurapaula3@gmail.com} & 120 & \textbf{R\$ 1.200,00} \\
+\rowcolor{RowAlt}
+6 & MARIANE APARECIDA SANTOS & (35) 99918-1931 & \texttt{mariane.aiuruoca@yahoo.com.br} & 120 & \textbf{R\$ 1.200,00} \\
+7 & RAQUEL DE OLIVEIRA GENUÍNO & (12) 98146-7161 & \texttt{d2022008500@unifei.edu.br} & 120 & \textbf{R\$ 1.200,00} \\
+\rowcolor{RowAlt}
+8 & RAUL TREVISAN & --- & \texttt{raul.trevisan8@gmail.com} & 120 & \textbf{R\$ 1.200,00} \\
+9 & RODRIGO NASCIMENTO NOVAES & --- & \texttt{digonovaes27@gmail.com} & 120 & \textbf{R\$ 1.200,00} \\
+\rowcolor{RowAlt}
+10 & KILDER RUAM SANTOS TEIXEIRA & (19) 99420-6957 & \texttt{kilder1304@gmail.com} & 116 & \textbf{R\$ 1.160,00} \\
+11 & Gabriel de Castro Godoi & (35) 99893-1998 & \texttt{gabrielcastro.g@hotmail.com} & 111 & \textbf{R\$ 1.110,00} \\
+\rowcolor{RowAlt}
+12 & Gabriel Carvalho De Oliveira & (19) 99442-5555 & \texttt{gabriel.beduschi40@gmail.com} & 50 & \textbf{R\$ 500,00} \\
+13 & GABRIEL CAVALCANTE CHIMELLO & (19) 99735-5841 & \texttt{chimellogabriel@gmail.com} & 45 & \textbf{R\$ 450,00} \\
+\rowcolor{RowAlt}
+14 & DAVID ALEXANDER RODRIGUES BATISTA & (64) 99278-1457 & \texttt{davidalero14@gmail.com} & 30 & \textbf{R\$ 300,00} \\
+\midrule
+\rowcolor{HeaderBg}
+\multicolumn{4}{l}{\textbf{Total em Aberto}} & \textbf{1.432} & \textbf{R\$ 14.320,00} \\
+\bottomrule
+\end{tabularx}
+}
+
+\end{document}

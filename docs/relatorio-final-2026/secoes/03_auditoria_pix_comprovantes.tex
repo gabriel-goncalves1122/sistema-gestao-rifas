@@ -1,0 +1,61 @@
+\section*{3. Auditoria de Transações Pix e Comprovantes}
+
+\subsection*{3.1 Pedidos Pix Gerados no Checkout (\texttt{pagamentos\_pix}: 2.244 registros)}
+
+\begin{tabularx}{\textwidth}{@{}X r r@{}}
+\toprule
+\rowcolor{HeaderBg}
+\textbf{Categoria / Status da Transação Pix} & \textbf{Qtd. Pedidos} & \textbf{Volume / Observação} \\
+\midrule
+\textbf{Total de pedidos Pix iniciados no sistema} & \textbf{2.244} & --- \\
+\rowcolor{RowAlt}
+\textbf{Pedidos Pix aprovados e aceitos (\texttt{status\_validacao: aceita})} & \textbf{1.866} & \textbf{R\$ 86.290,00} \\
+\quad --- Via Pix Direto / Contingência Offline (\texttt{EMV\_OFFLINE}) & 1.376 & R\$ 69.460,00 \\
+\rowcolor{RowAlt}
+\quad --- Via Gateway Automatizado anterior (Mercado Pago / legado) & 490 & R\$ 16.830,00 \\
+\textbf{Pedidos expirados, cancelados ou com falha de criação} & 374 & Sem cobrança efetivada \\
+\rowcolor{RowAlt}
+\textbf{Pedidos recusados na auditoria da Tesouraria (\texttt{negada})} & 4 & Recusados por inconsistência \\
+\bottomrule
+\end{tabularx}
+
+\subsection*{3.2 Comprovantes Anexados e Armazenamento Offline}
+
+\begin{tabularx}{\textwidth}{@{}X r@{}}
+\toprule
+\rowcolor{HeaderBg}
+\textbf{Indicador de Comprovantes} & \textbf{Quantidade} \\
+\midrule
+Arquivos físicos de comprovantes salvos em \texttt{storage/comprovantes/} & \textbf{1.998 arquivos} \\
+\rowcolor{RowAlt}
+Imagens de prêmios salvas em \texttt{storage/premios/} & 9 arquivos \\
+Pedidos em \texttt{pagamentos\_pix} com URL de comprovante vinculada & 1.333 pedidos \\
+\rowcolor{RowAlt}
+Bilhetes individuais com \texttt{comprovante\_url} vinculado & 8.751 bilhetes \\
+\bottomrule
+\end{tabularx}
+
+\subsection*{3.3 Origem da Validação dos 18.065 Bilhetes}
+
+\begin{tabularx}{\textwidth}{@{}X r r@{}}
+\toprule
+\rowcolor{HeaderBg}
+\textbf{Fluxo / Origem de Validação} & \textbf{Bilhetes} & \textbf{Participação} \\
+\midrule
+Validação manual pela Tesouraria (Admin) & 5.472 & 30,29\% \\
+\rowcolor{RowAlt}
+Conciliação automática por Extrato Bancário / OCR (\texttt{OCR\_AUTOMATICO}) & 3.047 & 16,87\% \\
+Regularização administrativa em lote (\texttt{script-admin-manual}) & 2.885 & 15,97\% \\
+\rowcolor{RowAlt}
+Scripts individuais de regularização e ajustes cadastrais & 2.389 & 13,22\% \\
+Gateway automático (Mercado Pago / legado sem \texttt{validado\_por}) & 2.255 & 12,48\% \\
+\rowcolor{RowAlt}
+Injeção pré-sorteio --- saldo ainda pendente (13 aderidos) & 1.382 & 7,65\% \\
+Injeção pré-sorteio --- valores já quitados (4 aderidos) & 395 & 2,19\% \\
+\rowcolor{RowAlt}
+Quitação direta junto à comissão (\texttt{pix\_comissao}: Glauber e Sthefany) & 240 & 1,33\% \\
+\midrule
+\rowcolor{HeaderBg}
+\textbf{Total Consolidado} & \textbf{18.065} & \textbf{100,00\%} \\
+\bottomrule
+\end{tabularx}

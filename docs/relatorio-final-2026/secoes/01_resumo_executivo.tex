@@ -1,0 +1,53 @@
+\section*{1. Resumo Executivo — Vendas e Arrecadação}
+
+A extração final do banco de dados de produção (\texttt{rifasaderidos2026}), congelada localmente antes do desligamento dos serviços em nuvem, totaliza \textbf{25.617 documentos} distribuídos em 11 coleções do Firestore, \textbf{137 contas} no Firebase Auth e \textbf{2.007 arquivos} no Storage (\textbf{362,67 MB}).
+
+\vspace{4pt}
+\begin{tabularx}{\textwidth}{@{}X r r@{}}
+\toprule
+\rowcolor{HeaderBg}
+\textbf{Indicador Geral} & \textbf{Quantidade / Valor} & \textbf{\% do Sorteio} \\
+\midrule
+\textbf{Total de bilhetes participantes no sorteio} & \textbf{18.065} (R\$ 180.650,00) & 100,00\% \\
+\rowcolor{RowAlt}
+\textbf{Vendas efetivamente pagas e confirmadas} & \textbf{\textcolor{EmeraldAccent}{16.633 (R\$ 166.330,00)}} & \textbf{92,07\%} \\
+\quad --- Vendas diretas (Pix, crédito, OCR, Tesouraria e comissão) & 14.318 (R\$ 143.180,00) & 79,26\% \\
+\rowcolor{RowAlt}
+\quad --- Quitações via plataforma Keeper (16 aderidos --- Lote 1) & 1.920 (R\$ 19.200,00) & 10,63\% \\
+\quad --- Injeção pré-sorteio já quitada (Caetano, Beatriz, Daniel Toloza, Gabriel M.) & 395 (R\$ 3.950,00) & 2,19\% \\
+\rowcolor{RowAlt}
+\textbf{Saldo pendente de pagamento (14 aderidos: 13 pré-sorteio + Gabriel Carvalho)} & \textbf{\textcolor{AmberAccent}{1.432 (R\$ 14.320,00)}} & \textbf{7,93\%} \\
+\textbf{Aderidos ativos com cota vinculada} & 151 aderidos & --- \\
+\rowcolor{RowAlt}
+\textbf{Compradores cadastrados na coleção \texttt{compradores}} & 3.002 registros & --- \\
+\bottomrule
+\end{tabularx}
+
+\vspace{8pt}
+\noindent\textbf{Composição Real do Valor Pago por Canal Financeiro (R\$ 166.330,00):}
+\vspace{3pt}
+
+{\small
+\begin{tabularx}{\textwidth}{@{}X r r@{}}
+\toprule
+\rowcolor{HeaderBg}
+\textbf{Canal / Origem do Recebimento} & \textbf{Valor Bruto} & \textbf{\% sobre Pago} \\
+\midrule
+InfinitePay (Pix líquido de rifas, excl. taxa zero e estorno) & R\$ 126.100,00 & 75,81\% \\
+\rowcolor{RowAlt}
+Keeper (16 aderidos --- Lote 1) & R\$ 19.200,00 & 11,54\% \\
+Mercado Pago (490 pedidos; R\$ 16.761,42 líquidos após taxa) & R\$ 16.830,00 & 10,12\% \\
+\rowcolor{RowAlt}
+Crédito InfinitePay (Gabriela Mozone R\$ 1.010 + Vinícius Marques R\$ 510) & R\$ 1.520,00 & 0,91\% \\
+Quitação confirmada Guilherme Santos Lucca & R\$ 1.200,00 & 0,72\% \\
+\rowcolor{RowAlt}
+Conta XP (\texttt{RIFAS AderidoS} --- 6 entradas Out--Nov/2026) & R\$ 470,00 & 0,28\% \\
+\textbf{Subtotal comprovado e confirmado} & \textbf{R\$ 165.320,00} & \textbf{99,39\%} \\
+\rowcolor{RowAlt}
+\textcolor{AmberAccent}{Diferença sem rastro localizado nos extratos (em apuração --- Mar--Set)} & \textcolor{AmberAccent}{R\$ 1.010,00} & \textcolor{AmberAccent}{0,61\%} \\
+\midrule
+\rowcolor{HeaderBg}
+\textbf{Total Efetivamente Pago} & \textbf{R\$ 166.330,00} & \textbf{100,00\%} \\
+\bottomrule
+\end{tabularx}
+}

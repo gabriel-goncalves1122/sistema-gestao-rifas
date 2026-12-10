@@ -1,0 +1,92 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[a4paper,top=1.6cm,bottom=1.7cm,left=1.7cm,right=1.7cm,headheight=14pt]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+
+% Paleta institucional
+\definecolor{NavyPrimary}{HTML}{0F172A}
+\definecolor{SlateDark}{HTML}{1E293B}
+\definecolor{SlateMuted}{HTML}{475569}
+\definecolor{BorderLight}{HTML}{CBD5E1}
+\definecolor{RowAlt}{HTML}{F8FAFC}
+\definecolor{HeaderBg}{HTML}{E2E8F0}
+\definecolor{EmeraldAccent}{HTML}{047857}
+\definecolor{AmberAccent}{HTML}{B45309}
+\definecolor{BlueBar}{HTML}{1D4ED8}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=NavyPrimary,
+  urlcolor=BlueBar,
+  pdftitle={Relatorio Final Consolidado - Sistema de Gestao de Rifas 2026},
+  pdfauthor={Comissao de Formatura UNIFEI 2026}
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\renewcommand{\arraystretch}{1.15}
+
+% Cabecalho e rodape
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\textcolor{SlateMuted}{Sistema de Gestão de Rifas — Relatório Final Consolidado (2026)}}
+\fancyhead[R]{\footnotesize\textcolor{SlateMuted}{Comissão de Formatura UNIFEI}}
+\fancyfoot[L]{\footnotesize\textcolor{SlateMuted}{Fonte: Snapshot Offline \texttt{2026-12-09}}}
+\fancyfoot[R]{\footnotesize\textcolor{SlateMuted}{Página \thepage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% Comando auxiliar para caixa de destaque
+\newcommand{\kpibox}[3]{%
+  \fcolorbox{BorderLight}{RowAlt}{%
+    \parbox[t][1.55cm][c]{0.22\textwidth}{%
+      \centering
+      {\scriptsize\textcolor{SlateMuted}{\textbf{#1}}}\\[3pt]
+      {\large\textbf{\textcolor{#3}{#2}}}%
+    }%
+  }%
+}
+
+\begin{document}
+
+% Banner de Capa / Topo Executivo
+\noindent
+\colorbox{NavyPrimary}{%
+  \parbox{\dimexpr\textwidth-2\fboxsep\relax}{%
+    \vspace{8pt}
+    {\Large\bfseries\textcolor{white}{Relatório Final Consolidado — Gestão de Rifas 2026}}\\[4pt]
+    {\small\textcolor{HeaderBg}{Rifa Formatura UNIFEI (Valor unitário: R\$ 10,00) \quad|\quad Snapshot Final Offline: 09/12/2026}}
+    \vspace{8pt}
+  }%
+}
+
+\vspace{8pt}
+
+% Linha de KPIs principais
+\noindent
+\kpibox{TOTAL NO SORTEIO}{18.065 rifas}{NavyPrimary}\hfill
+\kpibox{ARRECADAÇÃO PAGA}{R\$ 166.330,00}{EmeraldAccent}\hfill
+\kpibox{TAXA DE QUITAÇÃO}{92,07\% (16.633)}{EmeraldAccent}\hfill
+\kpibox{SALDO EM ABERTO}{R\$ 14.320,00}{AmberAccent}
+
+\vspace{4pt}
+
+\input{secoes/01_resumo_executivo}
+\input{secoes/02_inadimplencia}
+\newpage
+\input{secoes/03_auditoria_pix_comprovantes}
+\newpage
+\input{secoes/04_evolucao_mensal}
+\input{secoes/05_perfil_e_estatisticas}
+
+\end{document}
